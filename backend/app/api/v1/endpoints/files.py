@@ -48,8 +48,8 @@ THUMBNAILS_DIR = Path("storage/thumbnails")
     summary="Upload a document file and link it to a content item",
 )
 async def upload_document(
-    content_id: Annotated[uuid.UUID | None, Form(description="UUID of the content draft to attach this file to")] = None,
     request: Request,
+    content_id: Annotated[uuid.UUID | None, Form(description="UUID of the content draft to attach this file to")] = None,
     file: UploadFile = File(..., description="PDF or DOCX file (max 50MB)"),
     current_user: Annotated[UserProfile, Depends(get_current_user)] = None,
     publisher_guard: UserProfile = Depends(require_publisher),
