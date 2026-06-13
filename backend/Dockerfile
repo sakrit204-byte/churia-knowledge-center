@@ -40,6 +40,9 @@ COPY --from=builder /install /usr/local
 # Copy application source
 COPY --chown=brcrn:brcrn app/ ./app/
 
+# Create local storage directories and set correct ownership
+RUN mkdir -p storage/documents storage/thumbnails && chown -R brcrn:brcrn storage
+
 # Switch to non-root user
 USER brcrn
 
