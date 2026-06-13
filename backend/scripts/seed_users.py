@@ -1,26 +1,29 @@
 #!/usr/bin/env python3
 """
-BRCRN Knowledge Center — Seed Script
-Creates initial SuperAdmin and 3 Reviewer accounts in Supabase Auth + public.users.
+BRCRN Knowledge Center — Local Database Seed Script
+Creates initial SuperAdmin, 3 Reviewer, and 1 Operator accounts directly in local PostgreSQL.
 
 Usage:
     python scripts/seed_users.py
-
-Required env vars (in .env):
-    SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY
 """
 
 import asyncio
 import os
 import sys
 from pathlib import Path
+import asyncpg
+from dotenv import load_dotenv
 
-sys.path.insert(0, str(Path(__file__).parent.parent))
+# Ensure backend directory is in the path
+ROOT = Path(__file__).parent.parent
+sys.path.insert(0, str(ROOT))
+
+from app.core.security import hash_password
 
 INITIAL_USERS = [
     {
         "email": "superadmin@brcrn.gov.np",
-        "password": "BRCRNAdmin@2025!",   # CHANGE IMMEDIATELY after first login
+        "password": "BRCRNAdmin@2025!",   # Change immediately after first login
         "full_name": "BRCRN System Administrator",
         "role": "superadmin",
         "organization": "BRCRN PMU",
@@ -57,56 +60,72 @@ INITIAL_USERS = [
 
 
 async def seed():
-    from dotenv import load_dotenv  # noqa: PLC0415
-    load_dotenv()
+    load_dotenv(ROOT / ".env")
 
-    supabase_url = os.getenv("SUPABASE_URL")
-    service_key = os.getenv("SUPABASE_SERVICE_ROLE_KEY")
-
-    if not supabase_url or not service_key:
-        print("ERROR: SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY must be set in .env")
+    dsn = os.getenv("DATABASE_URL")
+    if not dsn:
+        print("ERROR: DATABASE_URL must be set in .env")
         sys.exit(1)
 
-    from supabase import create_async_client  # noqa: PLC0415
-    client = await create_async_client(supabase_url, service_key)
+    # Convert asyncpg DSN scheme if needed
+    if dsn.startswith("postgresql+asyncpg://"):
+        dsn = dsn.replace("postgresql+asyncpg://", "postgresql://")
 
-    print("\nBRCRN Knowledge Center — User Seeding")
-    print("=" * 50)
+    print("\nBRCRN Knowledge Center — Local Database User Seeding")
+    print("=" * 60)
 
-    for user in INITIAL_USERS:
-        print(f"\nCreating {user['role']}: {user['email']}")
-        try:
-            # 1. Create Supabase Auth account
-            auth_result = await client.auth.admin.create_user({
-                "email": user["email"],
-                "password": user["password"],
-                "email_confirm": True,  # Auto-confirm for admin seeding
-            })
-            auth_id = auth_result.user.id
-            print(f"  ✓ Auth account created: {auth_id}")
+    try:
+        conn = await asyncpg.connect(dsn)
+    except Exception as exc:
+        print(f"ERROR: Could not connect to PostgreSQL database: {exc}")
+        sys.exit(1)
 
-            # 2. Create application profile
-            profile_result = await client.table("users").insert({
-                "auth_id": str(auth_id),
-                "email": user["email"],
-                "full_name": user["full_name"],
-                "role": user["role"],
-                "organization": user["organization"],
-                "is_active": True,
-                "email_verified": True,
-            }).execute()
+    try:
+        # Enforce that the users table exists before inserting
+        table_exists = await conn.fetchval(
+            "SELECT EXISTS (SELECT FROM information_schema.tables WHERE table_name = 'users')"
+        )
+        if not table_exists:
+            print("ERROR: 'users' table does not exist. Please start the FastAPI server once to initialize the database schema, then run this script.")
+            await conn.close()
+            sys.exit(1)
 
-            profile_id = profile_result.data[0]["id"]
-            print(f"  ✓ Profile created: {profile_id}")
-            print(f"  ⚠ Password: {user['password']} — CHANGE IMMEDIATELY")
+        for user in INITIAL_USERS:
+            print(f"\nCreating/updating {user['role']}: {user['email']}")
+            pwd_hash = hash_password(user["password"])
 
-        except Exception as exc:
-            print(f"  ✗ Failed: {exc}")
+            try:
+                # Insert or update user credentials
+                await conn.execute(
+                    """
+                    INSERT INTO users (email, password_hash, full_name, role, organization, is_active, email_verified)
+                    VALUES ($1, $2, $3, $4, $5, TRUE, TRUE)
+                    ON CONFLICT (email) DO UPDATE
+                    SET password_hash = EXCLUDED.password_hash,
+                        full_name = EXCLUDED.full_name,
+                        role = EXCLUDED.role,
+                        organization = EXCLUDED.organization,
+                        is_active = TRUE,
+                        email_verified = TRUE
+                    """,
+                    user["email"],
+                    pwd_hash,
+                    user["full_name"],
+                    user["role"],
+                    user["organization"],
+                )
+                print(f"  ✓ User {user['email']} created/updated successfully.")
+                print(f"  ⚠ Password: {user['password']} — CHANGE IMMEDIATELY after first login.")
+            except Exception as e:
+                print(f"  ✗ Failed to create user: {e}")
 
-    print("\n" + "=" * 50)
+    finally:
+        await conn.close()
+
+    print("\n" + "=" * 60)
     print("Seeding complete!")
-    print("\nIMPORTANT: Change all default passwords immediately after first login.")
-    print("Enable MFA for all admin accounts (SuperAdmin, Operators, Reviewers).")
+    print("\nIMPORTANT: Remember to change default passwords on your first login.")
+    print("=" * 60 + "\n")
 
 
 if __name__ == "__main__":
