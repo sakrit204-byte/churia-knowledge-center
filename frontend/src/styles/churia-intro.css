@@ -1,0 +1,590 @@
+/* =========================================================
+   BRCRN — GOVERNMENT OF NEPAL
+   CHURIA INTRO SECTION
+========================================================= */
+
+.chure-section {
+  position: relative;
+
+  overflow: hidden;
+
+  padding:
+    10rem
+    2rem;
+
+  background:
+    linear-gradient(
+      180deg,
+      #f7f9fc 0%,
+      #eef3f9 100%
+    );
+
+  color: #172554;
+}
+
+/* =========================================================
+   OFFICIAL GOV BACKGROUND
+========================================================= */
+
+.chure-terrain-bg {
+  position: absolute;
+  inset: 0;
+
+  opacity: 0.06;
+
+  background-image:
+    linear-gradient(
+      rgba(0,56,147,0.05) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      90deg,
+      rgba(0,56,147,0.05) 1px,
+      transparent 1px
+    );
+
+  background-size:
+    64px 64px;
+}
+
+.chure-noise {
+  position: absolute;
+  inset: 0;
+
+  opacity: 0.03;
+
+  background-image:
+    radial-gradient(
+      rgba(0,0,0,0.25) 1px,
+      transparent 1px
+    );
+
+  background-size: 5px 5px;
+}
+
+/* =========================================================
+   CONTAINER
+========================================================= */
+
+.chure-container {
+  position: relative;
+
+  z-index: 5;
+
+  max-width: 1500px;
+
+  margin-inline: auto;
+}
+
+/* =========================================================
+   HERO
+========================================================= */
+
+.chure-hero-grid {
+  display: grid;
+
+  grid-template-columns:
+    1.25fr 0.75fr;
+
+  gap: 6rem;
+
+  align-items: end;
+}
+
+.chure-section-tag {
+  display: inline-flex;
+
+  align-items: center;
+
+  gap: 0.8rem;
+
+  padding-bottom: 1rem;
+
+  border-bottom:
+    1px solid rgba(0,56,147,0.14);
+
+  font-size: 0.72rem;
+
+  font-weight: 700;
+
+  letter-spacing: 0.24em;
+
+  text-transform: uppercase;
+
+  color: #003893;
+}
+
+.chure-heading {
+  margin-top: 2rem;
+
+  font-size:
+    clamp(
+      4rem,
+      7vw,
+      8rem
+    );
+
+  line-height: 0.9;
+
+  letter-spacing: -0.07em;
+
+  font-weight: 900;
+
+  color: #172554;
+}
+
+.chure-heading span {
+  color: #003893;
+}
+
+.chure-intro-panel {
+  position: relative;
+
+  padding:
+    2rem
+    2.2rem;
+
+  background:
+    rgba(255,255,255,0.72);
+
+  border:
+    1px solid rgba(0,56,147,0.08);
+
+  border-left:
+    4px solid #003893;
+
+  backdrop-filter: blur(12px);
+}
+
+.chure-intro-panel::before {
+  content: '';
+
+  position: absolute;
+
+  left: 0;
+  top: 0;
+  bottom: 0;
+
+  width: 4px;
+
+  background:
+    linear-gradient(
+      180deg,
+      #003893,
+      #2f5d50
+    );
+}
+
+.chure-intro-panel p {
+  font-size: 1.04rem;
+
+  line-height: 2;
+
+  color:
+    rgba(23,37,84,0.78);
+}
+
+.chure-intro-meta {
+  margin-top: 2rem;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  padding-top: 1rem;
+
+  border-top:
+    1px solid rgba(23,37,84,0.08);
+
+  font-size: 0.78rem;
+
+  font-weight: 700;
+
+  letter-spacing: 0.16em;
+
+  text-transform: uppercase;
+
+  color: #2f5d50;
+}
+
+/* =========================================================
+   TERRAIN STRIPS
+========================================================= */
+
+.terrain-bands {
+  margin-top: 8rem;
+
+  display: flex;
+  flex-direction: column;
+
+  gap: 1rem;
+}
+
+.terrain-band {
+  position: relative;
+
+  overflow: hidden;
+
+  padding:
+    2.3rem
+    2.4rem;
+
+  background:
+    rgba(255,255,255,0.78);
+
+  border:
+    1px solid rgba(0,56,147,0.08);
+
+  transition:
+    transform 0.45s ease,
+    border-color 0.45s ease,
+    box-shadow 0.45s ease;
+}
+
+.terrain-band:hover {
+  transform:
+    translateX(10px);
+
+  border-color:
+    rgba(0,56,147,0.2);
+
+  box-shadow:
+    0 20px 60px rgba(0,56,147,0.08);
+}
+
+.terrain-band::after {
+  content: '';
+
+  position: absolute;
+
+  inset: 0;
+
+  background:
+    linear-gradient(
+      90deg,
+      rgba(0,56,147,0.03),
+      transparent 30%
+    );
+
+  pointer-events: none;
+}
+
+.terrain-band-grid {
+  display: grid;
+
+  grid-template-columns:
+    120px 1fr auto;
+
+  gap: 2rem;
+
+  align-items: center;
+}
+
+.terrain-band-left {
+  display: flex;
+  flex-direction: column;
+
+  gap: 1rem;
+}
+
+.terrain-band-icon {
+  width: 56px;
+  height: 56px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  border-radius: 999px;
+
+  background:
+    rgba(0,56,147,0.08);
+
+  color: #003893;
+}
+
+.terrain-band-index {
+  font-size: 0.72rem;
+
+  font-weight: 700;
+
+  letter-spacing: 0.2em;
+
+  color:
+    rgba(23,37,84,0.42);
+}
+
+.terrain-band-title {
+  font-size: 1.45rem;
+
+  font-weight: 800;
+
+  margin-bottom: 0.7rem;
+
+  color: #172554;
+}
+
+.terrain-band-text {
+  max-width: 920px;
+
+  line-height: 1.9;
+
+  color:
+    rgba(23,37,84,0.72);
+}
+
+.terrain-band-stat {
+  font-size:
+    clamp(
+      1.8rem,
+      4vw,
+      3rem
+    );
+
+  font-weight: 900;
+
+  color: #003893;
+
+  white-space: nowrap;
+}
+
+/* =========================================================
+   LOWER SECTION
+========================================================= */
+
+.chure-bottom-grid {
+  display: grid;
+
+  grid-template-columns:
+    1fr 1fr;
+
+  gap: 7rem;
+
+  margin-top: 10rem;
+}
+
+/* =========================================================
+   PROGRAMME PANEL
+========================================================= */
+
+.programme-panel {
+  position: relative;
+
+  padding:
+    3rem;
+
+  background:
+    linear-gradient(
+      180deg,
+      rgba(255,255,255,0.8),
+      rgba(255,255,255,0.65)
+    );
+
+  border:
+    1px solid rgba(0,56,147,0.08);
+}
+
+.programme-label {
+  font-size: 0.72rem;
+
+  font-weight: 700;
+
+  letter-spacing: 0.2em;
+
+  text-transform: uppercase;
+
+  color: #003893;
+}
+
+.programme-panel h3 {
+  margin-top: 1.5rem;
+
+  font-size:
+    clamp(
+      2.2rem,
+      4vw,
+      4.2rem
+    );
+
+  line-height: 1.02;
+
+  letter-spacing: -0.05em;
+
+  color: #172554;
+}
+
+.programme-panel p {
+  margin-top: 2rem;
+
+  max-width: 650px;
+
+  line-height: 2;
+
+  color:
+    rgba(23,37,84,0.72);
+}
+
+/* =========================================================
+   FUNDING
+========================================================= */
+
+.programme-funding {
+  margin-top: 3rem;
+
+  padding-top: 2rem;
+
+  border-top:
+    1px solid rgba(0,56,147,0.08);
+}
+
+.funding-label {
+  font-size: 0.72rem;
+
+  font-weight: 700;
+
+  letter-spacing: 0.18em;
+
+  text-transform: uppercase;
+
+  color: #003893;
+}
+
+.funding-value {
+  margin-top: 1rem;
+
+  font-size:
+    clamp(
+      2.5rem,
+      5vw,
+      5rem
+    );
+
+  line-height: 1;
+
+  font-weight: 900;
+
+  color: #003893;
+}
+
+.funding-sub {
+  margin-top: 0.8rem;
+
+  color:
+    rgba(23,37,84,0.62);
+}
+
+/* =========================================================
+   TIMELINE
+========================================================= */
+
+.timeline-column {
+  display: flex;
+  flex-direction: column;
+
+  gap: 2rem;
+}
+
+.timeline-row {
+  display: grid;
+
+  grid-template-columns:
+    90px 50px 1fr;
+
+  gap: 1rem;
+
+  align-items: start;
+}
+
+.timeline-year {
+  font-size: 0.82rem;
+
+  font-weight: 800;
+
+  letter-spacing: 0.18em;
+
+  text-transform: uppercase;
+
+  color: #003893;
+
+  padding-top: 0.1rem;
+}
+
+.timeline-line {
+  position: relative;
+
+  width: 100%;
+  height: 1px;
+
+  background:
+    rgba(0,56,147,0.12);
+
+  margin-top: 0.7rem;
+}
+
+.timeline-line::after {
+  content: '';
+
+  position: absolute;
+
+  right: 0;
+  top: 50%;
+
+  transform:
+    translateY(-50%);
+
+  width: 10px;
+  height: 10px;
+
+  border-radius: 999px;
+
+  background: #003893;
+}
+
+.timeline-text {
+  line-height: 1.9;
+
+  color:
+    rgba(23,37,84,0.72);
+}
+
+/* =========================================================
+   RESPONSIVE
+========================================================= */
+
+@media (max-width: 1100px) {
+  .chure-hero-grid,
+  .chure-bottom-grid {
+    grid-template-columns: 1fr;
+
+    gap: 4rem;
+  }
+
+  .terrain-band-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .terrain-band-stat {
+    margin-top: 1rem;
+  }
+}
+
+@media (max-width: 768px) {
+  .chure-section {
+    padding:
+      7rem
+      1.3rem;
+  }
+
+  .chure-heading {
+    font-size: 3.5rem;
+  }
+
+  .programme-panel {
+    padding: 2rem;
+  }
+
+  .timeline-row {
+    grid-template-columns:
+      70px 30px 1fr;
+  }
+}

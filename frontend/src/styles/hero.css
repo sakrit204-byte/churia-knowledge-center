@@ -1,0 +1,372 @@
+/* =========================================================
+   BRCRN HERO — LIGHTWEIGHT REWRITE
+   All scroll-driven JS animations replaced with CSS where
+   possible. Only transforms that stay on the GPU are kept.
+========================================================= */
+
+/* =========================================================
+   SECTION
+========================================================= */
+
+.hero-section {
+  position: relative;
+  height: 100vh;
+  min-height: 920px;
+  overflow: hidden;
+  background: linear-gradient(180deg, #f5f8fc 0%, #eaf1f9 100%);
+  color: #172554;
+}
+
+/* =========================================================
+   MAP LAYER
+   will-change: transform keeps it on its own GPU layer so
+   the framer-motion y transform never triggers a repaint.
+========================================================= */
+
+.hero-map-layer {
+  position: absolute;
+  right: -12%;
+  top: 2%;
+  width: 72%;
+  height: 100%;
+  z-index: 1;
+  opacity: 0.82;
+  pointer-events: none;
+  will-change: transform;   /* ← GPU promotion */
+}
+
+/* =========================================================
+   MAP WRAPPER & IMAGE
+========================================================= */
+
+.nepal-map-wrapper {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.nepal-map-image {
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+  opacity: 0.96;
+  filter: drop-shadow(0 30px 80px rgba(15, 23, 42, 0.08));
+}
+
+/* =========================================================
+   CHURE ACTIVATION OVERLAY
+   Fixed: removed mix-blend-mode:screen on a transparent bg
+   (was making the glow invisible). Use multiply on a light
+   background instead, or just normal with low opacity.
+   Also replaced the JS translate animation with a CSS
+   background-position keyframe — zero JS, runs on GPU.
+========================================================= */
+
+.chure-activation-overlay {
+  position: absolute;
+  left: 7%;
+  top: 46%;
+  width: 86%;
+  height: 10%;
+  border-radius: 999px;
+  pointer-events: none;
+  overflow: hidden;
+  /* No mix-blend-mode: screen — it was hiding the glow */
+}
+
+.chure-gradient-flow {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  /* Animated gradient sweep via background-position — no JS needed */
+  background: linear-gradient(
+    90deg,
+    rgba(34, 197, 94, 0) 0%,
+    rgba(34, 197, 94, 0.30) 25%,
+    rgba(20, 184, 166, 0.40) 50%,
+    rgba(56, 189, 248, 0.35) 75%,
+    rgba(34, 197, 94, 0) 100%
+  );
+  background-size: 200% 100%;
+  filter: blur(18px);
+  animation: chureFlow 8s linear infinite;
+  opacity: 0.9;
+}
+
+@keyframes chureFlow {
+  0%   { background-position: 200% center; }
+  100% { background-position: -200% center; }
+}
+
+/* =========================================================
+   OVERLAY
+========================================================= */
+
+.hero-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: linear-gradient(
+    90deg,
+    rgba(245, 248, 252, 0.98) 0%,
+    rgba(245, 248, 252, 0.95) 26%,
+    rgba(245, 248, 252, 0.82) 44%,
+    rgba(245, 248, 252, 0.48) 66%,
+    rgba(245, 248, 252, 0.12) 100%
+  );
+}
+
+/* =========================================================
+   GRID
+========================================================= */
+
+.hero-grid {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  opacity: 0.04;
+  background-image:
+    linear-gradient(rgba(0, 56, 147, 0.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 56, 147, 0.08) 1px, transparent 1px);
+  background-size: 64px 64px;
+}
+
+/* =========================================================
+   TICKER
+   Replaced framer-motion animate with CSS @keyframes.
+   Identical visual result, zero JS overhead.
+========================================================= */
+
+.hero-ticker {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 20;
+  overflow: hidden;
+  padding: 1rem 0;
+  border-bottom: 1px solid rgba(0, 56, 147, 0.08);
+  background: rgba(255, 255, 255, 0.62);
+  backdrop-filter: blur(12px);
+}
+
+.hero-ticker-track {
+  display: flex;
+  gap: 4rem;
+  width: max-content;
+  animation: tickerScroll 36s linear infinite;
+  will-change: transform;
+}
+
+@keyframes tickerScroll {
+  0%   { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+
+.hero-ticker-item {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(23, 37, 84, 0.68);
+  white-space: nowrap;
+}
+
+.hero-ticker-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background: #003893;
+  flex-shrink: 0;
+}
+
+/* =========================================================
+   CONTENT
+   will-change: transform so framer-motion y stays on GPU
+========================================================= */
+
+.hero-content {
+  position: relative;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  height: 100%;
+  will-change: transform, opacity;
+}
+
+.hero-content-inner {
+  width: 100%;
+  max-width: 680px;
+  padding-left: clamp(2rem, 8vw, 8rem);
+  padding-right: 2rem;
+  padding-top: 7rem;
+}
+
+/* =========================================================
+   LABELS
+========================================================= */
+
+.hero-label-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-bottom: 2rem;
+}
+
+.hero-label,
+.hero-label-secondary {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba(23, 37, 84, 0.48);
+}
+
+.hero-mini-line {
+  width: 40px;
+  height: 1px;
+  background: rgba(0, 56, 147, 0.18);
+}
+
+/* =========================================================
+   TITLE
+========================================================= */
+
+.hero-title {
+  font-size: clamp(4rem, 6vw, 6.8rem);
+  line-height: 0.9;
+  letter-spacing: -0.08em;
+  font-weight: 900;
+  color: #172554;
+}
+
+.hero-title span {
+  color: #4f7edc;
+}
+
+/* =========================================================
+   DESCRIPTION
+========================================================= */
+
+.hero-description {
+  margin-top: 2.4rem;
+  max-width: 580px;
+  font-size: 1.02rem;
+  line-height: 2;
+  color: rgba(23, 37, 84, 0.62);
+}
+
+/* =========================================================
+   ACTIONS
+========================================================= */
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-top: 2.8rem;
+}
+
+.hero-primary-btn,
+.hero-secondary-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 1rem 1.4rem;
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  transition: transform 0.25s ease, background 0.25s ease, border-color 0.25s ease;
+}
+
+.hero-primary-btn {
+  background: #4f7edc;
+  color: white;
+  box-shadow: 0 20px 40px rgba(79, 126, 220, 0.18);
+}
+
+.hero-primary-btn:hover {
+  transform: translateY(-3px);
+  background: #3d6fce;
+}
+
+.hero-secondary-btn {
+  background: rgba(255, 255, 255, 0.8);
+  border: 1px solid rgba(0, 56, 147, 0.08);
+  color: #172554;
+}
+
+.hero-secondary-btn:hover {
+  border-color: rgba(0, 56, 147, 0.2);
+  transform: translateY(-2px);
+}
+
+/* =========================================================
+   SCROLL INDICATOR
+   Replaced framer-motion animate with CSS keyframe
+========================================================= */
+
+.hero-scroll {
+  position: absolute;
+  left: 50%;
+  bottom: 2rem;
+  transform: translateX(-50%);
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(23, 37, 84, 0.42);
+  animation: scrollBounce 2.8s ease-in-out infinite;
+  will-change: transform;
+}
+
+@keyframes scrollBounce {
+  0%, 100% { transform: translateX(-50%) translateY(0); }
+  50%       { transform: translateX(-50%) translateY(10px); }
+}
+
+/* =========================================================
+   RESPONSIVE
+========================================================= */
+
+@media (max-width: 1280px) {
+  .hero-map-layer {
+    width: 88%;
+    right: -20%;
+    opacity: 0.5;
+  }
+}
+
+@media (max-width: 980px) {
+  .hero-map-layer {
+    width: 120%;
+    right: -40%;
+    opacity: 0.22;
+  }
+}
+
+@media (max-width: 768px) {
+  .hero-section { min-height: 860px; }
+
+  .hero-content-inner {
+    padding-left: 1.4rem;
+    padding-right: 1.4rem;
+  }
+
+  .hero-title { font-size: 4rem; }
+  .hero-actions { flex-direction: column; }
+  .hero-map-layer { display: none; }
+}

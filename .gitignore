@@ -1,0 +1,27 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Databases & Local Storage
+backend/storage/
+frontend/storage/
+storage/
+*.db
+*.sqlite
+
+# Environments
+.env
+.env.local
+.env.*.local
+
+# Node / Next.js build
+node_modules/
+.next/
+out/
+build/
+dist/
+
+# OS files
+.DS_Store
+Thumbs.db

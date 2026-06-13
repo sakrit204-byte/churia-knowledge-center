@@ -1,0 +1,306 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ─────────────────────────────────────────────────────────────
+   GOOGLE FONTS
+───────────────────────────────────────────────────────────── */
+@import url('https://fonts.googleapis.com/css2?family=Oxanium:wght@400;500;600;700&family=DM+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+Devanagari:wght@300;400;500;600;700&display=swap');
+
+/* ─────────────────────────────────────────────────────────────
+   ROOT VARIABLES — OFFICIAL NEPAL GOVERNMENT THEME
+───────────────────────────────────────────────────────────── */
+:root {
+  --font-heading: 'Oxanium', sans-serif;
+  --font-body: 'DM Sans', sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+  --font-nepali: 'Noto Sans Devanagari', sans-serif;
+
+  /* Nepal Flag Inspired Palette */
+  --primary: #DC143C;
+  --primary-dark: #B01030;
+  --secondary: #003893;
+  --secondary-dark: #002868;
+
+  /* Government Neutral Palette */
+  --background: #F8FAFC;
+  --surface: #FFFFFF;
+  --surface-soft: #EEF2F7;
+
+  --border: #D6DEE8;
+  --border-light: #E7EDF5;
+
+  --text-primary: #0F172A;
+  --text-secondary: #475569;
+  --text-muted: #64748B;
+
+  --success: #15803D;
+  --warning: #B45309;
+  --danger: #B91C1C;
+
+  --shadow-soft: 0 4px 24px rgba(15, 23, 42, 0.06);
+  --shadow-medium: 0 8px 32px rgba(15, 23, 42, 0.08);
+}
+
+/* ─────────────────────────────────────────────────────────────
+   RESET
+───────────────────────────────────────────────────────────── */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  overflow-x: hidden;
+
+  background: var(--background);
+  color: var(--text-primary);
+
+  font-family: var(--font-body);
+  line-height: 1.6;
+}
+
+/* ─────────────────────────────────────────────────────────────
+   TYPOGRAPHY
+───────────────────────────────────────────────────────────── */
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-family: var(--font-heading);
+  color: var(--secondary);
+  letter-spacing: -0.02em;
+  margin: 0;
+}
+
+p {
+  color: var(--text-secondary);
+}
+
+.nepali-text {
+  font-family: var(--font-nepali);
+}
+
+/* ─────────────────────────────────────────────────────────────
+   LINKS
+───────────────────────────────────────────────────────────── */
+a {
+  text-decoration: none;
+  color: var(--secondary);
+  transition: color 0.2s ease;
+}
+
+a:hover {
+  color: var(--primary);
+}
+
+/* ─────────────────────────────────────────────────────────────
+   IMAGES
+───────────────────────────────────────────────────────────── */
+img {
+  max-width: 100%;
+  display: block;
+}
+
+/* ─────────────────────────────────────────────────────────────
+   BUTTONS
+───────────────────────────────────────────────────────────── */
+button {
+  cursor: pointer;
+  border: none;
+  outline: none;
+  font-family: inherit;
+}
+
+/* ─────────────────────────────────────────────────────────────
+   SCROLLBAR
+───────────────────────────────────────────────────────────── */
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--surface-soft);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--secondary);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--primary);
+}
+
+/* ─────────────────────────────────────────────────────────────
+   SELECTION
+───────────────────────────────────────────────────────────── */
+::selection {
+  background: rgba(220, 20, 60, 0.15);
+  color: var(--text-primary);
+}
+
+/* ─────────────────────────────────────────────────────────────
+   GLASS / CARDS
+───────────────────────────────────────────────────────────── */
+.glass {
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(14px);
+
+  border: 1px solid var(--border-light);
+
+  box-shadow: var(--shadow-soft);
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border-light);
+  border-radius: 16px;
+
+  box-shadow: var(--shadow-soft);
+
+  transition:
+    transform 0.25s ease,
+    box-shadow 0.25s ease;
+}
+
+.card:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-medium);
+}
+
+/* ─────────────────────────────────────────────────────────────
+   GOVERNMENT SECTION HEADER
+───────────────────────────────────────────────────────────── */
+.section-header {
+  position: relative;
+  display: inline-block;
+
+  padding-left: 18px;
+}
+
+.section-header::before {
+  content: '';
+
+  position: absolute;
+  left: 0;
+  top: 10%;
+
+  width: 6px;
+  height: 80%;
+
+  border-radius: 999px;
+
+  background: linear-gradient(
+    to bottom,
+    var(--primary),
+    var(--secondary)
+  );
+}
+
+/* ─────────────────────────────────────────────────────────────
+   GRADIENT TEXT
+───────────────────────────────────────────────────────────── */
+.gradient-text {
+  background: linear-gradient(
+    135deg,
+    var(--primary) 0%,
+    var(--secondary) 100%
+  );
+
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* ─────────────────────────────────────────────────────────────
+   NAVBAR
+───────────────────────────────────────────────────────────── */
+.gov-navbar {
+  background: rgba(255,255,255,0.92);
+
+  border-bottom: 1px solid var(--border);
+
+  backdrop-filter: blur(10px);
+}
+
+/* ─────────────────────────────────────────────────────────────
+   HERO SECTION
+───────────────────────────────────────────────────────────── */
+.hero-grid {
+  background-image:
+    linear-gradient(rgba(0,56,147,0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,56,147,0.03) 1px, transparent 1px);
+
+  background-size: 48px 48px;
+}
+
+/* ─────────────────────────────────────────────────────────────
+   STATUS BADGES
+───────────────────────────────────────────────────────────── */
+.status-published {
+  background: rgba(21, 128, 61, 0.1);
+  color: var(--success);
+}
+
+.status-review {
+  background: rgba(180, 83, 9, 0.1);
+  color: var(--warning);
+}
+
+.status-draft {
+  background: rgba(71, 85, 105, 0.1);
+  color: var(--text-secondary);
+}
+
+/* ─────────────────────────────────────────────────────────────
+   ANIMATIONS
+───────────────────────────────────────────────────────────── */
+.reveal {
+  opacity: 0;
+  transform: translateY(24px);
+
+  transition:
+    opacity 0.7s ease,
+    transform 0.7s ease;
+}
+
+.reveal.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* ─────────────────────────────────────────────────────────────
+   THREE.JS CANVAS
+───────────────────────────────────────────────────────────── */
+.three-canvas {
+  position: absolute;
+  inset: 0;
+
+  width: 100%;
+  height: 100%;
+}
+
+/* ─────────────────────────────────────────────────────────────
+   PRINT
+───────────────────────────────────────────────────────────── */
+@media print {
+  body {
+    background: white;
+    color: black;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+}

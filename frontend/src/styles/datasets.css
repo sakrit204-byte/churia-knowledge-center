@@ -1,0 +1,446 @@
+/* =========================================================
+   BRCRN DATASETS
+   GEOSPATIAL DATA REGISTRY — matches publications theme
+========================================================= */
+
+.datasets-section {
+  position: relative;
+  overflow: hidden;
+  padding: 9rem 2rem;
+  background: linear-gradient(180deg, #eef3f9 0%, #f7f9fc 100%);
+}
+
+/* =========================================================
+   BACKGROUND GRID
+========================================================= */
+
+.datasets-map-grid {
+  position: absolute;
+  inset: 0;
+  opacity: 0.04;
+  background-image:
+    linear-gradient(rgba(0, 56, 147, 0.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 56, 147, 0.08) 1px, transparent 1px);
+  background-size: 70px 70px;
+}
+
+/* =========================================================
+   CONTAINER
+========================================================= */
+
+.datasets-container {
+  position: relative;
+  z-index: 5;
+  max-width: 1380px;
+  margin-inline: auto;
+}
+
+/* =========================================================
+   HERO HEADER
+========================================================= */
+
+.datasets-hero {
+  margin-bottom: 4rem;
+}
+
+.datasets-section-tag {
+  display: inline-block;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid rgba(0, 56, 147, 0.12);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: #003893;
+}
+
+.datasets-heading-grid {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 4rem;
+  align-items: end;
+  margin-top: 2rem;
+}
+
+.datasets-heading {
+  font-size: clamp(3.4rem, 6vw, 6.5rem);
+  line-height: 0.9;
+  letter-spacing: -0.07em;
+  font-weight: 900;
+  color: #172554;
+}
+
+.datasets-heading span {
+  color: #4f7edc;
+}
+
+.datasets-intro-panel {
+  padding: 2rem 2.2rem;
+  background: rgba(255, 255, 255, 0.78);
+  border-left: 4px solid #003893;
+  border: 1px solid rgba(0, 56, 147, 0.08);
+  line-height: 2;
+  color: rgba(23, 37, 84, 0.74);
+}
+
+/* =========================================================
+   FILTERS
+========================================================= */
+
+.datasets-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8rem;
+  margin-bottom: 4rem;
+}
+
+.ds-filter {
+  appearance: none;
+  border: 1px solid rgba(0, 56, 147, 0.08);
+  padding: 0.9rem 1.4rem;
+  background: white;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba(23, 37, 84, 0.72);
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+
+.ds-filter:hover {
+  border-color: rgba(0, 56, 147, 0.22);
+  color: #003893;
+  transform: translateY(-2px);
+}
+
+.ds-filter.active {
+  background: #003893;
+  border-color: #003893;
+  color: white;
+}
+
+/* =========================================================
+   CARDS GRID
+========================================================= */
+
+.datasets-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1.6rem;
+}
+
+/* =========================================================
+   SINGLE CARD
+========================================================= */
+
+.dataset-card {
+  display: flex;
+  flex-direction: column;
+  background: white;
+  border: 1px solid rgba(0, 56, 147, 0.08);
+  transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
+}
+
+.dataset-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 20px 50px rgba(0, 56, 147, 0.09);
+  border-color: rgba(0, 56, 147, 0.18);
+}
+
+/* =========================================================
+   THUMBNAIL WRAPPER
+========================================================= */
+
+.dataset-thumbnail {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  background: #eef3f9;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+/* ── Image preview ── */
+.dataset-thumb-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.4s ease;
+}
+
+.dataset-card:hover .dataset-thumb-img {
+  transform: scale(1.04);
+}
+
+/* ── PDF canvas ── */
+.dataset-thumbnail--pdf {
+  background: #f0f4fb;
+}
+
+.dataset-thumb-canvas {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+/* ── Spinner for PDF loading ── */
+.dataset-thumb-spin {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* ── Placeholder (no file) ── */
+.dataset-thumb-placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  color: rgba(23, 37, 84, 0.22);
+  background:
+    repeating-linear-gradient(
+      45deg,
+      rgba(0, 56, 147, 0.025) 0px,
+      rgba(0, 56, 147, 0.025) 1px,
+      transparent 1px,
+      transparent 12px
+    ),
+    #eef3f9;
+}
+
+.dataset-thumb-placeholder span {
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+/* ── Free badge (top-right corner) ── */
+.dataset-free-badge {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  padding: 0.3rem 0.65rem;
+  background: #003893;
+  color: white;
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+/* ── PDF type badge (bottom-left) ── */
+.dataset-pdf-badge {
+  position: absolute;
+  bottom: 0.6rem;
+  left: 0.6rem;
+  padding: 0.28rem 0.6rem;
+  background: rgba(23, 37, 84, 0.72);
+  color: white;
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+}
+
+/* =========================================================
+   BODY
+========================================================= */
+
+.dataset-body {
+  flex: 1;
+  padding: 1.4rem 1.4rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.dataset-category {
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #4f7edc;
+}
+
+.dataset-title {
+  font-size: clamp(1rem, 1.4vw, 1.35rem);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  color: #172554;
+}
+
+.dataset-description {
+  font-size: 0.84rem;
+  line-height: 1.75;
+  color: rgba(23, 37, 84, 0.62);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* ── Meta dates ── */
+.dataset-meta {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem;
+  margin-top: 0.4rem;
+  padding-top: 1rem;
+  border-top: 1px solid rgba(0, 56, 147, 0.06);
+}
+
+.dataset-meta-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.dataset-meta-label {
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(23, 37, 84, 0.38);
+}
+
+.dataset-meta-value {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: rgba(23, 37, 84, 0.72);
+}
+
+/* =========================================================
+   ACTIONS
+========================================================= */
+
+.dataset-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-top: 1px solid rgba(0, 56, 147, 0.06);
+}
+
+.ds-btn-primary,
+.ds-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.9rem 0.8rem;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  transition: all 0.25s ease;
+  cursor: pointer;
+}
+
+.ds-btn-primary {
+  background: #003893;
+  color: white;
+}
+
+.ds-btn-primary:hover {
+  background: #002d7a;
+}
+
+.ds-btn-secondary {
+  background: rgba(0, 56, 147, 0.04);
+  color: #003893;
+  border-left: 1px solid rgba(0, 56, 147, 0.06);
+}
+
+.ds-btn-secondary:hover {
+  background: rgba(0, 56, 147, 0.08);
+}
+
+/* =========================================================
+   FOOTER
+========================================================= */
+
+.datasets-footer {
+  display: flex;
+  justify-content: center;
+  margin-top: 5rem;
+}
+
+.datasets-see-all {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 1rem 1.4rem;
+  background: white;
+  border: 1px solid rgba(0, 56, 147, 0.08);
+  color: #003893;
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  transition: all 0.3s ease;
+}
+
+.datasets-see-all:hover {
+  transform: translateY(-3px);
+  border-color: rgba(0, 56, 147, 0.18);
+  box-shadow: 0 14px 40px rgba(0, 56, 147, 0.08);
+}
+
+/* =========================================================
+   LOADING / ERROR / EMPTY STATES
+========================================================= */
+
+.datasets-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  padding: 6rem 2rem;
+  color: rgba(23, 37, 84, 0.38);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.datasets-state--error {
+  color: rgba(185, 28, 28, 0.6);
+}
+
+/* =========================================================
+   RESPONSIVE
+========================================================= */
+
+@media (max-width: 1280px) {
+  .datasets-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 1100px) {
+  .datasets-heading-grid {
+    grid-template-columns: 1fr;
+    gap: 2rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .datasets-section {
+    padding: 7rem 1.4rem;
+  }
+
+  .datasets-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .datasets-heading {
+    font-size: 3rem;
+  }
+}
