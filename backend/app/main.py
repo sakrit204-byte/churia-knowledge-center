@@ -92,6 +92,10 @@ async def lifespan(app: FastAPI):
 # ── Application Factory ───────────────────────────────────────────────────────
 
 def create_app() -> FastAPI:
+    # Ensure storage directories exist before mounting StaticFiles
+    os.makedirs("storage/documents", exist_ok=True)
+    os.makedirs("storage/thumbnails", exist_ok=True)
+
     app = FastAPI(
         title=settings.APP_NAME,
         version=settings.APP_VERSION,

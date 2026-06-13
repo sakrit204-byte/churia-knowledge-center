@@ -14,25 +14,31 @@ from uuid import UUID
 
 import structlog
 from jose import JWTError, jwt
-from passlib.context import CryptContext
+import bcrypt
 
 from app.core.config import settings
 
 log = structlog.get_logger(__name__)
 
 # ── Password Hashing ─────────────────────────────────────────────────────────
-# bcrypt with cost factor 12 — deliberately slow to resist brute-force
-_pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto", bcrypt__rounds=12)
-
+# Native bcrypt with cost factor 12 — deliberately slow to resist brute-force
 
 def hash_password(plain: str) -> str:
     """Return bcrypt hash of *plain* text password."""
-    return _pwd_context.hash(plain)
+    password_bytes = plain.encode("utf-8")
+    salt = bcrypt.gensalt(rounds=12)
+    hashed = bcrypt.hashpw(password_bytes, salt)
+    return hashed.decode("utf-8")
 
 
 def verify_password(plain: str, hashed: str) -> bool:
     """Constant-time comparison of plain vs hashed password."""
-    return _pwd_context.verify(plain, hashed)
+    try:
+        password_bytes = plain.encode("utf-8")
+        hashed_bytes = hashed.encode("utf-8")
+        return bcrypt.checkpw(password_bytes, hashed_bytes)
+    except Exception:
+        return False
 
 
 # ── JWT ───────────────────────────────────────────────────────────────────────

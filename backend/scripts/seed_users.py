@@ -114,10 +114,10 @@ async def seed():
                     user["role"],
                     user["organization"],
                 )
-                print(f"  ✓ User {user['email']} created/updated successfully.")
-                print(f"  ⚠ Password: {user['password']} — CHANGE IMMEDIATELY after first login.")
+                print(f"  [SUCCESS] User {user['email']} created/updated successfully.")
+                print(f"  [WARNING] Password: {user['password']} — CHANGE IMMEDIATELY after first login.")
             except Exception as e:
-                print(f"  ✗ Failed to create user: {e}")
+                print(f"  [FAILED] Failed to create user: {e}")
 
     finally:
         await conn.close()
