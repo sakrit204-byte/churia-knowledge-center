@@ -46,7 +46,7 @@ export default function LoginPage() {
       <div className="glass-card login-card">
         {/* Card Header */}
         <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "12px", borderBottom: "1px solid var(--border-glass)", paddingBottom: "24px", marginBottom: "24px" }}>
-          <div style={{ width: "60px", height: "60px", borderRadius: "12px", background: "rgba(16, 185, 129, 0.1)", display: "flex", alignItems: "center", justifyCenter: "center", color: "var(--primary)", border: "1px solid rgba(16, 185, 129, 0.2)", display: "flex", justifyContent: "center" }}>
+          <div style={{ width: "60px", height: "60px", borderRadius: "12px", background: "rgba(16, 185, 129, 0.1)", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--primary)", border: "1px solid rgba(16, 185, 129, 0.2)" }}>
             <ShieldCheck size={36} />
           </div>
           <h2 style={{ fontSize: "22px", fontWeight: 700, color: "var(--text-main)", textAlign: "center" }}>

@@ -518,7 +518,7 @@ export default function DigitalGateway() {
               
               {isPublisher ? (
                 <button 
-                  onClick={handleNfifSyncTrigger} 
+                  onClick={handleNfisSyncTrigger} 
                   disabled={syncLoading} 
                   className="btn-primary animate-pulse-glow" 
                   style={{ padding: "12px 24px", fontSize: "15px", gap: "10px", flexShrink: 0 }}

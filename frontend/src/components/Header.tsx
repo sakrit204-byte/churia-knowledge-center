@@ -46,7 +46,7 @@ export default function Header() {
         </div>
         
         <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
-          <span style={{ fontSize: "11px", textTransform: "uppercase", tracking: "0.1em", color: "var(--accent-crimson)", fontWeight: 700 }}>
+          <span style={{ fontSize: "11px", textTransform: "uppercase", letterSpacing: "0.1em", color: "var(--accent-crimson)", fontWeight: 700 }}>
             Government of Nepal
           </span>
           <h1 style={{ fontSize: "19px", fontWeight: 700, color: "var(--text-main)", letterSpacing: "-0.02em" }}>
