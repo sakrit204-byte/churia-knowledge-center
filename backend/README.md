@@ -51,9 +51,9 @@ This is the FastAPI backend for the **BRCRN Interactive Knowledge Center** — a
 |---|---|---|
 | Framework | FastAPI | 0.111.1 |
 | Language | Python | 3.11+ |
-| Database | PostgreSQL 15 (Supabase) | — |
-| Auth | Supabase Auth (GoTrue) | — |
-| Storage | Supabase Storage (S3) | — |
+| Database | PostgreSQL 15 (local, asyncpg) | — |
+| Auth | JWT (python-jose) + bcrypt | — |
+| Storage | Local disk (`storage/`) | — |
 | Cache / Queue | Redis | 7 |
 | Task Queue | Celery | 5.4 |
 | AI | OpenAI API (gpt-4o-mini) | — |
@@ -84,7 +84,8 @@ brcrn_backend/
 │   │   ├── security.py            # JWT, bcrypt, bypass confirmation
 │   │   └── logging.py             # Structured JSON logging (structlog)
 │   ├── db/
-│   │   └── database.py            # Supabase clients + asyncpg pool + RLS context
+│   │   ├── database.py            # asyncpg pool + query helpers + schema bootstrap
+│   │   └── schema.sql             # Tables, indexes, seed data (applied on startup)
 │   ├── middleware/
 │   │   └── security.py            # Security headers, request logging, brute-force protection
 │   ├── schemas/
@@ -123,7 +124,7 @@ brcrn_backend/
 | Redis | 7+ | Via Docker or local install |
 | ClamAV | stable | Via Docker (recommended) |
 | Docker | 24+ | Optional but recommended |
-| Supabase project | — | Free tier works for development |
+| PostgreSQL | 15+ | Local server (or via Docker) |
 
 ---
 
@@ -142,22 +143,24 @@ python scripts/bootstrap.py
 ### Step 2 — Configure environment
 
 ```bash
-# Edit .env with your Supabase credentials
+# Edit .env with your local settings
 nano .env
 ```
 
 Required values to fill in:
 ```
-SUPABASE_URL=https://your-project-ref.supabase.co
-SUPABASE_ANON_KEY=eyJ...
-SUPABASE_SERVICE_ROLE_KEY=eyJ...
-SUPABASE_JWT_SECRET=your-jwt-secret
-DATABASE_URL=postgresql+asyncpg://postgres:password@db.your-project-ref.supabase.co:5432/postgres
+SECRET_KEY=<openssl rand -hex 64 output>
+DATABASE_URL=postgresql+asyncpg://postgres:password@localhost:5432/brcrn_knowledge_center
 ```
 
-### Step 3 — Run the database migration
+### Step 3 — Create the database
 
-Copy the contents of `database/schema.sql` (the full SQL file you have) into your **Supabase SQL Editor** and run it. This creates all tables, RLS policies, triggers, and indexes.
+```bash
+createdb brcrn_knowledge_center
+```
+
+The schema in `app/db/schema.sql` (tables, indexes, and seed data) is applied
+**automatically on application startup** — no manual migration step is required.
 
 ### Step 4 — Start services
 
@@ -190,11 +193,7 @@ See `.env.example` for the full list. Critical variables:
 | Variable | Required | Description |
 |---|---|---|
 | `SECRET_KEY` | ✅ | JWT signing key — min 32 chars, use `openssl rand -hex 64` |
-| `SUPABASE_URL` | ✅ | Your Supabase project URL |
-| `SUPABASE_ANON_KEY` | ✅ | Supabase public anon key |
-| `SUPABASE_SERVICE_ROLE_KEY` | ✅ | Service role key — **NEVER expose to client** |
-| `SUPABASE_JWT_SECRET` | ✅ | JWT secret from Supabase dashboard |
-| `DATABASE_URL` | ✅ | Direct PostgreSQL connection string |
+| `DATABASE_URL` | ✅ | Local PostgreSQL connection string (asyncpg) |
 | `REDIS_URL` | ✅ | Redis connection string |
 | `OPENAI_API_KEY` | Optional | Required for AI features; set `AI_ENABLED=false` to skip |
 | `RESEND_API_KEY` | Optional | Required for email; emails silently skipped if not set |
@@ -332,7 +331,7 @@ Internet → Cloudflare WAF → TLS 1.3 → Nginx → Rate Limiter → JWT Auth
 
 | Control | Implementation |
 |---|---|
-| Authentication | Supabase Auth (GoTrue) + short-lived JWTs (15 min) in Authorization header |
+| Authentication | Local JWT auth (python-jose, HS256) + short-lived access tokens (15 min) in Authorization header |
 | Password hashing | bcrypt, cost factor 12 |
 | MFA | TOTP mandatory for Operator, Reviewer, SuperAdmin |
 | SQL injection | SQLAlchemy ORM + parameterised queries only; no raw SQL in application |
@@ -451,7 +450,7 @@ docker compose up -d --scale worker=2
 | Service | Option | Cost |
 |---|---|---|
 | VPS (API + Worker) | NepCloud / DigitalOcean 2GB | ~$15–25/month |
-| Database | Supabase Pro | $25/month |
+| Database | Self-hosted PostgreSQL 15 (on VPS) | — |
 | Frontend | Vercel | Free |
 | CDN / WAF | Cloudflare | Free |
 | Email | Resend.com | Free (3K/month) |
@@ -488,7 +487,7 @@ python scripts/seed_users.py
 | Problem | Solution |
 |---|---|
 | `SECRET_KEY must be changed from default` | Set `SECRET_KEY` in `.env` to output of `openssl rand -hex 64` |
-| `Supabase client not initialized` | Ensure `SUPABASE_URL` and keys are set; check startup logs |
+| `DB pool not initialized` | Ensure PostgreSQL is running and `DATABASE_URL` is correct; check startup logs |
 | `Bypass rate limit exceeded` | Wait until next calendar day; limit resets daily |
 | `File rejected: malicious content` | ClamAV detected a threat; use a different file |
 | `ClamAV unavailable` | Set `CLAMAV_ENABLED=false` in `.env` for development |

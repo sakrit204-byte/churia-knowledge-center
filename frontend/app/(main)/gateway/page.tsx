@@ -322,41 +322,41 @@ export default function GatewayPage() {
 
   return (
     <ProtectedRoute>
-      <main className="min-h-screen bg-[#060a08] text-gray-100 font-sans p-6 md:p-12 relative overflow-hidden">
+      <main className="min-h-screen bg-[#f5f7fb] text-[#17376b] font-sans p-6 md:p-12 relative overflow-hidden">
         <Toaster position="top-right" />
         
         {/* Ambient Grid overlay */}
-        <div className="absolute inset-0 bg-[linear-gradient(to_right,#08160f_1px,transparent_1px),linear-gradient(to_bottom,#08160f_1px,transparent_1px)] bg-[size:4rem_4rem] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_0%,#000_70%,transparent_100%)] opacity-40 pointer-events-none" />
+        <div className="absolute inset-0 bg-[linear-gradient(to_right,#dbe4f0_1px,transparent_1px),linear-gradient(to_bottom,#dbe4f0_1px,transparent_1px)] bg-[size:4rem_4rem] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_0%,#000_70%,transparent_100%)] opacity-40 pointer-events-none" />
         
         {/* Header */}
-        <header className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-12 relative z-10 border-b border-[#0f281b] pb-6">
+        <header className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-12 relative z-10 border-b border-[#e2e8f2] pb-6">
           <div>
             <div className="flex items-center gap-2 text-[#10b981] text-sm font-semibold tracking-wider uppercase mb-1">
               <Layers size={16} />
               Forest Ecosystem digital gateway
             </div>
-            <h1 className="text-4xl md:text-5xl font-bold tracking-tight text-white">
+            <h1 className="text-4xl md:text-5xl font-bold tracking-tight text-[#10233f]">
               Ecosystem <span className="text-[#3b82f6]">Gateway</span>
             </h1>
           </div>
 
           {/* Navigation Tabs */}
-          <div className="flex bg-[#030705] border border-[#0f281b] rounded-xl p-1 relative z-10">
+          <div className="flex bg-[#eef2f7] border border-[#e2e8f2] rounded-xl p-1 relative z-10">
             <button
               onClick={() => setActiveTab('inventory')}
-              className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs font-semibold tracking-wider uppercase transition-all ${activeTab === 'inventory' ? 'bg-[#10b981] text-white shadow-md' : 'text-gray-400 hover:text-white'}`}
+              className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs font-semibold tracking-wider uppercase transition-all ${activeTab === 'inventory' ? 'bg-[#10b981] text-white shadow-md' : 'text-[#64748b] hover:text-[#10233f]'}`}
             >
               <Trees size={14} /> Inventory
             </button>
             <button
               onClick={() => setActiveTab('plans')}
-              className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs font-semibold tracking-wider uppercase transition-all ${activeTab === 'plans' ? 'bg-[#10b981] text-white shadow-md' : 'text-gray-400 hover:text-white'}`}
+              className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs font-semibold tracking-wider uppercase transition-all ${activeTab === 'plans' ? 'bg-[#10b981] text-white shadow-md' : 'text-[#64748b] hover:text-[#10233f]'}`}
             >
               <FileText size={14} /> DFO Review
             </button>
             <button
               onClick={() => setActiveTab('sync')}
-              className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs font-semibold tracking-wider uppercase transition-all ${activeTab === 'sync' ? 'bg-[#10b981] text-white shadow-md' : 'text-gray-400 hover:text-white'}`}
+              className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs font-semibold tracking-wider uppercase transition-all ${activeTab === 'sync' ? 'bg-[#10b981] text-white shadow-md' : 'text-[#64748b] hover:text-[#10233f]'}`}
             >
               <Database size={14} /> NFIS Sync
             </button>
@@ -370,26 +370,26 @@ export default function GatewayPage() {
           <div className="space-y-8 relative z-10">
             {/* Top widgets */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <div className="bg-[#050b08] border border-[#0e2417] rounded-2xl p-6 shadow-lg">
-                <h3 className="text-sm text-gray-400 font-semibold mb-2">Total Logged Area</h3>
-                <div className="text-3xl font-extrabold text-white">
+              <div className="bg-white border border-[#e2e8f2] rounded-2xl p-6 shadow-lg">
+                <h3 className="text-sm text-[#64748b] font-semibold mb-2">Total Logged Area</h3>
+                <div className="text-3xl font-extrabold text-[#10233f]">
                   {inventories.reduce((acc, i) => acc + Number(i.area_hectares), 0).toLocaleString(undefined, { maximumFractionDigits: 2 })}
                   <span className="text-sm font-semibold text-[#10b981] ml-1.5">Hectares</span>
                 </div>
               </div>
 
-              <div className="bg-[#050b08] border border-[#0e2417] rounded-2xl p-6 shadow-lg">
-                <h3 className="text-sm text-gray-400 font-semibold mb-2">Estimated Carbon Stock</h3>
-                <div className="text-3xl font-extrabold text-white">
+              <div className="bg-white border border-[#e2e8f2] rounded-2xl p-6 shadow-lg">
+                <h3 className="text-sm text-[#64748b] font-semibold mb-2">Estimated Carbon Stock</h3>
+                <div className="text-3xl font-extrabold text-[#10233f]">
                   {inventories.reduce((acc, i) => acc + Number(i.carbon_stock_tons), 0).toLocaleString(undefined, { maximumFractionDigits: 2 })}
                   <span className="text-sm font-semibold text-blue-500 ml-1.5">Tons (C)</span>
                 </div>
               </div>
 
-              <div className="bg-[#050b08] border border-[#0e2417] rounded-2xl p-6 shadow-lg flex items-center justify-between">
+              <div className="bg-white border border-[#e2e8f2] rounded-2xl p-6 shadow-lg flex items-center justify-between">
                 <div>
-                  <h3 className="text-sm text-gray-400 font-semibold mb-1">Total Trees Counted</h3>
-                  <div className="text-3xl font-extrabold text-white">
+                  <h3 className="text-sm text-[#64748b] font-semibold mb-1">Total Trees Counted</h3>
+                  <div className="text-3xl font-extrabold text-[#10233f]">
                     {inventories.reduce((acc, i) => acc + i.tree_count, 0).toLocaleString()}
                   </div>
                 </div>
@@ -404,55 +404,55 @@ export default function GatewayPage() {
 
             {/* Inventory Entry Form */}
             {showInvForm && (
-              <form onSubmit={handleInvSubmit} className="bg-[#07100b] border border-[#102c1c] rounded-2xl p-6 shadow-xl max-w-3xl mx-auto space-y-6">
-                <div className="flex justify-between items-center border-b border-[#0f281b] pb-3">
-                  <h3 className="text-lg font-bold text-white flex items-center gap-2">
+              <form onSubmit={handleInvSubmit} className="bg-white border border-[#e2e8f2] rounded-2xl p-6 shadow-xl max-w-3xl mx-auto space-y-6">
+                <div className="flex justify-between items-center border-b border-[#e2e8f2] pb-3">
+                  <h3 className="text-lg font-bold text-[#10233f] flex items-center gap-2">
                     <Plus className="text-[#10b981]" /> Log Digitized Inventory
                   </h3>
-                  <button type="button" onClick={() => setShowInvForm(false)} className="text-gray-400 hover:text-white">
+                  <button type="button" onClick={() => setShowInvForm(false)} className="text-[#64748b] hover:text-[#10233f]">
                     <X size={18} />
                   </button>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-semibold text-gray-400 mb-1">Forest Name *</label>
+                    <label className="block text-xs font-semibold text-[#64748b] mb-1">Forest Name *</label>
                     <input
                       type="text"
                       required
                       value={invForm.forest_name}
                       onChange={e => setInvForm(prev => ({ ...prev, forest_name: e.target.value }))}
                       placeholder="e.g. Patle Community Forest"
-                      className="w-full bg-[#030604] border border-[#0f281b] rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:border-[#10b981]"
+                      className="w-full bg-[#f8fafc] border border-[#e2e8f2] rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:border-[#10b981]"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-gray-400 mb-1">FUG Name *</label>
+                    <label className="block text-xs font-semibold text-[#64748b] mb-1">FUG Name *</label>
                     <input
                       type="text"
                       required
                       value={invForm.fug_name}
                       onChange={e => setInvForm(prev => ({ ...prev, fug_name: e.target.value }))}
                       placeholder="e.g. Patle Forest User Group"
-                      className="w-full bg-[#030604] border border-[#0f281b] rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:border-[#10b981]"
+                      className="w-full bg-[#f8fafc] border border-[#e2e8f2] rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:border-[#10b981]"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-gray-400 mb-1">Divisional Forest Office (DFO) *</label>
+                    <label className="block text-xs font-semibold text-[#64748b] mb-1">Divisional Forest Office (DFO) *</label>
                     <input
                       type="text"
                       required
                       value={invForm.dfo_office}
                       onChange={e => setInvForm(prev => ({ ...prev, dfo_office: e.target.value }))}
                       placeholder="e.g. Sindhuli DFO"
-                      className="w-full bg-[#030604] border border-[#0f281b] rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:border-[#10b981]"
+                      className="w-full bg-[#f8fafc] border border-[#e2e8f2] rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:border-[#10b981]"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-gray-400 mb-1">Area (Hectares) *</label>
+                    <label className="block text-xs font-semibold text-[#64748b] mb-1">Area (Hectares) *</label>
                     <input
                       type="number"
                       step="0.01"
@@ -460,66 +460,66 @@ export default function GatewayPage() {
                       value={invForm.area_hectares}
                       onChange={e => setInvForm(prev => ({ ...prev, area_hectares: e.target.value }))}
                       placeholder="0.00"
-                      className="w-full bg-[#030604] border border-[#0f281b] rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:border-[#10b981]"
+                      className="w-full bg-[#f8fafc] border border-[#e2e8f2] rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:border-[#10b981]"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-gray-400 mb-1">Tree Count</label>
+                    <label className="block text-xs font-semibold text-[#64748b] mb-1">Tree Count</label>
                     <input
                       type="number"
                       value={invForm.tree_count}
                       onChange={e => setInvForm(prev => ({ ...prev, tree_count: e.target.value }))}
                       placeholder="0"
-                      className="w-full bg-[#030604] border border-[#0f281b] rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:border-[#10b981]"
+                      className="w-full bg-[#f8fafc] border border-[#e2e8f2] rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:border-[#10b981]"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-gray-400 mb-1">Carbon Stock (Tons)</label>
+                    <label className="block text-xs font-semibold text-[#64748b] mb-1">Carbon Stock (Tons)</label>
                     <input
                       type="number"
                       step="0.01"
                       value={invForm.carbon_stock_tons}
                       onChange={e => setInvForm(prev => ({ ...prev, carbon_stock_tons: e.target.value }))}
                       placeholder="0.00"
-                      className="w-full bg-[#030604] border border-[#0f281b] rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:border-[#10b981]"
+                      className="w-full bg-[#f8fafc] border border-[#e2e8f2] rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:border-[#10b981]"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-gray-400 mb-1">Latitude</label>
+                    <label className="block text-xs font-semibold text-[#64748b] mb-1">Latitude</label>
                     <input
                       type="number"
                       step="0.000001"
                       value={invForm.latitude}
                       onChange={e => setInvForm(prev => ({ ...prev, latitude: e.target.value }))}
                       placeholder="e.g. 27.234567"
-                      className="w-full bg-[#030604] border border-[#0f281b] rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:border-[#10b981]"
+                      className="w-full bg-[#f8fafc] border border-[#e2e8f2] rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:border-[#10b981]"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-gray-400 mb-1">Longitude</label>
+                    <label className="block text-xs font-semibold text-[#64748b] mb-1">Longitude</label>
                     <input
                       type="number"
                       step="0.000001"
                       value={invForm.longitude}
                       onChange={e => setInvForm(prev => ({ ...prev, longitude: e.target.value }))}
                       placeholder="e.g. 85.987654"
-                      className="w-full bg-[#030604] border border-[#0f281b] rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:border-[#10b981]"
+                      className="w-full bg-[#f8fafc] border border-[#e2e8f2] rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:border-[#10b981]"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-gray-400 mb-1">Major Species (Comma separated)</label>
+                  <label className="block text-xs font-semibold text-[#64748b] mb-1">Major Species (Comma separated)</label>
                   <input
                     type="text"
                     value={invForm.major_species}
                     onChange={e => setInvForm(prev => ({ ...prev, major_species: e.target.value }))}
                     placeholder="e.g. Shorea robusta, Pinus roxburghii, Acacia catechu"
-                    className="w-full bg-[#030604] border border-[#0f281b] rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:border-[#10b981]"
+                    className="w-full bg-[#f8fafc] border border-[#e2e8f2] rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:border-[#10b981]"
                   />
                 </div>
 
@@ -527,7 +527,7 @@ export default function GatewayPage() {
                   <button
                     type="button"
                     onClick={() => setShowInvForm(false)}
-                    className="px-5 py-2.5 bg-gray-900 hover:bg-gray-800 text-gray-300 font-semibold rounded-xl text-xs uppercase"
+                    className="px-5 py-2.5 bg-gray-900 hover:bg-gray-800 text-[#45566f] font-semibold rounded-xl text-xs uppercase"
                   >
                     Cancel
                   </button>
@@ -544,10 +544,10 @@ export default function GatewayPage() {
             {/* Charts & Graphs Grid */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
               {/* Carbon stock comparison */}
-              <div className="lg:col-span-8 bg-[#050b08] border border-[#0e2417] rounded-2xl p-6">
-                <h3 className="text-base font-semibold text-white mb-4">Carbon Stock & Trees by Forest</h3>
+              <div className="lg:col-span-8 bg-white border border-[#e2e8f2] rounded-2xl p-6">
+                <h3 className="text-base font-semibold text-[#10233f] mb-4">Carbon Stock & Trees by Forest</h3>
                 {carbonChartData.length === 0 ? (
-                  <div className="h-64 flex items-center justify-center text-gray-500 text-xs">No data to display. Log records first.</div>
+                  <div className="h-64 flex items-center justify-center text-[#8494ac] text-xs">No data to display. Log records first.</div>
                 ) : (
                   <div className="h-72 w-full">
                     <ResponsiveContainer width="100%" height="100%">
@@ -566,10 +566,10 @@ export default function GatewayPage() {
               </div>
 
               {/* Major species pie chart */}
-              <div className="lg:col-span-4 bg-[#050b08] border border-[#0e2417] rounded-2xl p-6">
-                <h3 className="text-base font-semibold text-white mb-4">Major Species Distribution</h3>
+              <div className="lg:col-span-4 bg-white border border-[#e2e8f2] rounded-2xl p-6">
+                <h3 className="text-base font-semibold text-[#10233f] mb-4">Major Species Distribution</h3>
                 {speciesPieData.length === 0 ? (
-                  <div className="h-64 flex items-center justify-center text-gray-500 text-xs">No data to display.</div>
+                  <div className="h-64 flex items-center justify-center text-[#8494ac] text-xs">No data to display.</div>
                 ) : (
                   <div className="h-72 w-full flex flex-col justify-center items-center">
                     <ResponsiveContainer width="100%" height={200}>
@@ -592,7 +592,7 @@ export default function GatewayPage() {
                     </ResponsiveContainer>
                     <div className="grid grid-cols-2 gap-2 w-full px-2 mt-4 text-[10px]">
                       {speciesPieData.map((entry: { name: string; value: number }, idx: number) => (
-                        <div key={entry.name} className="flex items-center gap-1.5 text-gray-300">
+                        <div key={entry.name} className="flex items-center gap-1.5 text-[#45566f]">
                           <span className="w-2.5 h-2.5 rounded-full inline-block" style={{ backgroundColor: COLORS[idx % COLORS.length] }} />
                           <span className="truncate">{entry.name} ({entry.value})</span>
                         </div>
@@ -604,19 +604,19 @@ export default function GatewayPage() {
             </div>
 
             {/* Inventory table */}
-            <div className="bg-[#050b08] border border-[#0e2417] rounded-2xl p-6 overflow-hidden">
-              <h3 className="text-base font-semibold text-white mb-4">Inventory Records</h3>
+            <div className="bg-white border border-[#e2e8f2] rounded-2xl p-6 overflow-hidden">
+              <h3 className="text-base font-semibold text-[#10233f] mb-4">Inventory Records</h3>
               {loadingInv ? (
                 <div className="h-32 flex justify-center items-center">
                   <div className="animate-spin rounded-full h-6 w-6 border-t border-[#10b981]" />
                 </div>
               ) : inventories.length === 0 ? (
-                <div className="text-center p-8 text-gray-500 text-xs">No inventory records found. Log community forest data above.</div>
+                <div className="text-center p-8 text-[#8494ac] text-xs">No inventory records found. Log community forest data above.</div>
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs border-collapse">
                     <thead>
-                      <tr className="border-b border-[#0e2417] text-gray-400 font-bold uppercase tracking-widest bg-[#030604]">
+                      <tr className="border-b border-[#e2e8f2] text-[#64748b] font-bold uppercase tracking-widest bg-[#f8fafc]">
                         <th className="p-4">Forest / FUG</th>
                         <th className="p-4">DFO Office</th>
                         <th className="p-4">Area</th>
@@ -628,16 +628,16 @@ export default function GatewayPage() {
                     </thead>
                     <tbody className="divide-y divide-[#0e2417]">
                       {inventories.map(item => (
-                        <tr key={item.id} className="hover:bg-[#07100b] transition-colors">
-                          <td className="p-4 font-semibold text-white">
+                        <tr key={item.id} className="hover:bg-white transition-colors">
+                          <td className="p-4 font-semibold text-[#10233f]">
                             <div>{item.forest_name}</div>
-                            <div className="text-[10px] text-gray-400 font-normal">{item.fug_name}</div>
+                            <div className="text-[10px] text-[#64748b] font-normal">{item.fug_name}</div>
                           </td>
-                          <td className="p-4 text-gray-300">{item.dfo_office}</td>
-                          <td className="p-4 text-gray-300 font-mono">{item.area_hectares} ha</td>
-                          <td className="p-4 text-blue-400 font-mono font-bold">{item.carbon_stock_tons} Tons</td>
+                          <td className="p-4 text-[#45566f]">{item.dfo_office}</td>
+                          <td className="p-4 text-[#45566f] font-mono">{item.area_hectares} ha</td>
+                          <td className="p-4 text-blue-700 font-mono font-bold">{item.carbon_stock_tons} Tons</td>
                           <td className="p-4 text-[#10b981] font-mono font-bold">{item.tree_count.toLocaleString()}</td>
-                          <td className="p-4 text-gray-400 font-mono">
+                          <td className="p-4 text-[#64748b] font-mono">
                             {item.latitude && item.longitude ? (
                               <span className="flex items-center gap-0.5">
                                 <MapPin size={12} className="text-emerald-600" />
@@ -648,7 +648,7 @@ export default function GatewayPage() {
                           <td className="p-4">
                             <div className="flex flex-wrap gap-1 max-w-xs">
                               {item.major_species.map(sp => (
-                                <span key={sp} className="bg-[#0c1c11] text-[#4ade80] text-[9px] px-1.5 py-0.5 rounded border border-[#0d2a17]">
+                                <span key={sp} className="bg-white text-[#4ade80] text-[9px] px-1.5 py-0.5 rounded border border-[#e2e8f2]">
                                   {sp}
                                 </span>
                               ))}
@@ -670,8 +670,8 @@ export default function GatewayPage() {
         {activeTab === 'plans' && (
           <div className="space-y-8 relative z-10">
             {/* Header section with Submit Button */}
-            <div className="flex justify-between items-center border-b border-[#0f281b] pb-4">
-              <h2 className="text-xl font-semibold text-white">Operational Plans Review Pipeline</h2>
+            <div className="flex justify-between items-center border-b border-[#e2e8f2] pb-4">
+              <h2 className="text-xl font-semibold text-[#10233f]">Operational Plans Review Pipeline</h2>
               <button
                 onClick={() => setShowPlanForm(!showPlanForm)}
                 className="bg-[#10b981] hover:bg-[#0c9063] text-white px-4 py-2.5 rounded-xl shadow-lg transition-colors flex items-center gap-1.5 font-bold text-xs uppercase"
@@ -682,68 +682,68 @@ export default function GatewayPage() {
 
             {/* Plan Submission Form */}
             {showPlanForm && (
-              <form onSubmit={handlePlanSubmit} className="bg-[#07100b] border border-[#102c1c] rounded-2xl p-6 shadow-xl max-w-2xl mx-auto space-y-6">
-                <div className="flex justify-between items-center border-b border-[#0f281b] pb-3">
-                  <h3 className="text-lg font-bold text-white flex items-center gap-2">
+              <form onSubmit={handlePlanSubmit} className="bg-white border border-[#e2e8f2] rounded-2xl p-6 shadow-xl max-w-2xl mx-auto space-y-6">
+                <div className="flex justify-between items-center border-b border-[#e2e8f2] pb-3">
+                  <h3 className="text-lg font-bold text-[#10233f] flex items-center gap-2">
                     <FileText className="text-[#10b981]" /> Submit Forest Operational Plan
                   </h3>
-                  <button type="button" onClick={() => setShowPlanForm(false)} className="text-gray-400 hover:text-white">
+                  <button type="button" onClick={() => setShowPlanForm(false)} className="text-[#64748b] hover:text-[#10233f]">
                     <X size={18} />
                   </button>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-semibold text-gray-400 mb-1">Forest Name *</label>
+                    <label className="block text-xs font-semibold text-[#64748b] mb-1">Forest Name *</label>
                     <input
                       type="text"
                       required
                       value={planForm.forest_name}
                       onChange={e => setPlanForm(prev => ({ ...prev, forest_name: e.target.value }))}
                       placeholder="e.g. Patle Community Forest"
-                      className="w-full bg-[#030604] border border-[#0f281b] rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:border-[#10b981]"
+                      className="w-full bg-[#f8fafc] border border-[#e2e8f2] rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:border-[#10b981]"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-gray-400 mb-1">FUG Name *</label>
+                    <label className="block text-xs font-semibold text-[#64748b] mb-1">FUG Name *</label>
                     <input
                       type="text"
                       required
                       value={planForm.fug_name}
                       onChange={e => setPlanForm(prev => ({ ...prev, fug_name: e.target.value }))}
                       placeholder="e.g. Patle Forest User Group"
-                      className="w-full bg-[#030604] border border-[#0f281b] rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:border-[#10b981]"
+                      className="w-full bg-[#f8fafc] border border-[#e2e8f2] rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:border-[#10b981]"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-gray-400 mb-1">DFO Office *</label>
+                    <label className="block text-xs font-semibold text-[#64748b] mb-1">DFO Office *</label>
                     <input
                       type="text"
                       required
                       value={planForm.dfo_office}
                       onChange={e => setPlanForm(prev => ({ ...prev, dfo_office: e.target.value }))}
                       placeholder="e.g. Sindhuli DFO Office"
-                      className="w-full bg-[#030604] border border-[#0f281b] rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:border-[#10b981]"
+                      className="w-full bg-[#f8fafc] border border-[#e2e8f2] rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:border-[#10b981]"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-gray-400 mb-1">Expiration Date (Optional)</label>
+                    <label className="block text-xs font-semibold text-[#64748b] mb-1">Expiration Date (Optional)</label>
                     <input
                       type="date"
                       value={planForm.expiration_date}
                       onChange={e => setPlanForm(prev => ({ ...prev, expiration_date: e.target.value }))}
-                      className="w-full bg-[#030604] border border-[#0f281b] rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:border-[#10b981]"
+                      className="w-full bg-[#f8fafc] border border-[#e2e8f2] rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:border-[#10b981]"
                     />
                   </div>
                 </div>
 
                 {/* Plan File PDF upload */}
                 <div>
-                  <label className="block text-xs font-semibold text-gray-400 mb-1.5">Upload Plan Document (PDF) *</label>
-                  <div className="border border-dashed border-[#0f281b] hover:border-[#10b981] bg-[#030604] rounded-xl p-6 text-center cursor-pointer transition-colors relative">
+                  <label className="block text-xs font-semibold text-[#64748b] mb-1.5">Upload Plan Document (PDF) *</label>
+                  <div className="border border-dashed border-[#e2e8f2] hover:border-[#10b981] bg-[#f8fafc] rounded-xl p-6 text-center cursor-pointer transition-colors relative">
                     <input
                       type="file"
                       accept=".pdf"
@@ -752,15 +752,15 @@ export default function GatewayPage() {
                       disabled={uploading}
                     />
                     <div className="flex flex-col items-center justify-center">
-                      <UploadCloud size={32} className="text-gray-500 mb-2" />
+                      <UploadCloud size={32} className="text-[#8494ac] mb-2" />
                       {uploading ? (
-                        <p className="text-xs text-gray-300">Uploading PDF document...</p>
+                        <p className="text-xs text-[#45566f]">Uploading PDF document...</p>
                       ) : planForm.plan_file_path ? (
                         <p className="text-xs text-[#10b981] font-semibold">Document Attached: {planForm.plan_file_path.split('/').pop()}</p>
                       ) : (
                         <>
-                          <p className="text-xs text-gray-300">Click to choose or drag & drop PDF plan document</p>
-                          <p className="text-[10px] text-gray-500 mt-1">Maximum file size: 50MB</p>
+                          <p className="text-xs text-[#45566f]">Click to choose or drag & drop PDF plan document</p>
+                          <p className="text-[10px] text-[#8494ac] mt-1">Maximum file size: 50MB</p>
                         </>
                       )}
                     </div>
@@ -771,14 +771,14 @@ export default function GatewayPage() {
                   <button
                     type="button"
                     onClick={() => setShowPlanForm(false)}
-                    className="px-5 py-2.5 bg-gray-900 hover:bg-gray-800 text-gray-300 font-semibold rounded-xl text-xs uppercase"
+                    className="px-5 py-2.5 bg-gray-900 hover:bg-gray-800 text-[#45566f] font-semibold rounded-xl text-xs uppercase"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={uploading || !planForm.plan_file_path}
-                    className="px-5 py-2.5 bg-[#10b981] hover:bg-[#0c9063] disabled:bg-emerald-950/20 disabled:text-gray-500 disabled:cursor-not-allowed text-white font-bold rounded-xl text-xs uppercase"
+                    className="px-5 py-2.5 bg-[#10b981] hover:bg-[#0c9063] disabled:bg-emerald-50/20 disabled:text-[#8494ac] disabled:cursor-not-allowed text-[#10233f] font-bold rounded-xl text-xs uppercase"
                   >
                     Submit Plan
                   </button>
@@ -787,18 +787,18 @@ export default function GatewayPage() {
             )}
 
             {/* Plans List Table */}
-            <div className="bg-[#050b08] border border-[#0e2417] rounded-2xl p-6">
+            <div className="bg-white border border-[#e2e8f2] rounded-2xl p-6">
               {loadingPlans ? (
                 <div className="h-32 flex justify-center items-center">
                   <div className="animate-spin rounded-full h-6 w-6 border-t border-[#10b981]" />
                 </div>
               ) : plans.length === 0 ? (
-                <div className="text-center p-8 text-gray-500 text-xs">No forest operational plans found. Submit plan above.</div>
+                <div className="text-center p-8 text-[#8494ac] text-xs">No forest operational plans found. Submit plan above.</div>
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs border-collapse">
                     <thead>
-                      <tr className="border-b border-[#0e2417] text-gray-400 font-bold uppercase tracking-widest bg-[#030604]">
+                      <tr className="border-b border-[#e2e8f2] text-[#64748b] font-bold uppercase tracking-widest bg-[#f8fafc]">
                         <th className="p-4">Forest / FUG</th>
                         <th className="p-4">DFO Office</th>
                         <th className="p-4">Submitted At</th>
@@ -810,16 +810,16 @@ export default function GatewayPage() {
                     </thead>
                     <tbody className="divide-y divide-[#0e2417]">
                       {plans.map(item => (
-                        <tr key={item.id} className="hover:bg-[#07100b] transition-colors">
-                          <td className="p-4 font-semibold text-white">
+                        <tr key={item.id} className="hover:bg-white transition-colors">
+                          <td className="p-4 font-semibold text-[#10233f]">
                             <div>{item.forest_name}</div>
-                            <div className="text-[10px] text-gray-400 font-normal">{item.fug_name}</div>
+                            <div className="text-[10px] text-[#64748b] font-normal">{item.fug_name}</div>
                           </td>
-                          <td className="p-4 text-gray-300">{item.dfo_office}</td>
-                          <td className="p-4 text-gray-400 font-mono">
+                          <td className="p-4 text-[#45566f]">{item.dfo_office}</td>
+                          <td className="p-4 text-[#64748b] font-mono">
                             {new Date(item.submitted_at).toLocaleDateString()}
                           </td>
-                          <td className="p-4 text-gray-400 font-mono">
+                          <td className="p-4 text-[#64748b] font-mono">
                             {item.expiration_date ? new Date(item.expiration_date).toLocaleDateString() : 'N/A'}
                           </td>
                           <td className="p-4">
@@ -827,16 +827,16 @@ export default function GatewayPage() {
                               href={`${API_URL}${item.plan_file_path}`}
                               target="_blank"
                               rel="noreferrer"
-                              className="text-blue-400 hover:text-blue-300 font-semibold underline flex items-center gap-1"
+                              className="text-blue-700 hover:text-blue-700 font-semibold underline flex items-center gap-1"
                             >
                               <FileText size={13} /> View PDF
                             </a>
                           </td>
                           <td className="p-4">
                             <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
-                              item.status === 'approved' ? 'bg-[#0f2d1e] text-[#10b981] border border-[#10b981]/30' :
-                              item.status === 'revision_requested' ? 'bg-amber-950/20 text-amber-500 border border-amber-500/20' :
-                              'bg-blue-950/20 text-blue-400 border border-blue-400/20'
+                              item.status === 'approved' ? 'bg-emerald-50 text-[#10b981] border border-[#10b981]/30' :
+                              item.status === 'revision_requested' ? 'bg-amber-50/20 text-amber-500 border border-amber-500/20' :
+                              'bg-blue-50/20 text-blue-700 border border-blue-400/20'
                             }`}>
                               {item.status.replace('_', ' ')}
                             </span>
@@ -867,7 +867,7 @@ export default function GatewayPage() {
                                   </button>
                                 </div>
                               ) : (
-                                <div className="text-gray-500 text-center text-[10px] font-medium">Decided</div>
+                                <div className="text-[#8494ac] text-center text-[10px] font-medium">Decided</div>
                               )}
                             </td>
                           )}
@@ -882,27 +882,27 @@ export default function GatewayPage() {
             {/* Decision Submission Dialog */}
             {decidePlanId && (
               <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200">
-                <div className="bg-[#0a140f] border border-[#102c1c] rounded-2xl max-w-md w-full p-6 shadow-2xl">
-                  <h3 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
+                <div className="bg-white border border-[#e2e8f2] rounded-2xl max-w-md w-full p-6 shadow-2xl">
+                  <h3 className="text-lg font-bold text-[#10233f] mb-4 flex items-center gap-2">
                     <Activity className="text-emerald-500" /> Plan Decision Form
                   </h3>
 
                   <div className="space-y-4">
                     <div>
-                      <label className="block text-xs font-semibold text-gray-400 mb-1">Decision Status</label>
-                      <div className="text-sm font-semibold capitalize text-[#10b981] bg-[#030604] p-3 rounded-lg border border-[#0f281b]">
+                      <label className="block text-xs font-semibold text-[#64748b] mb-1">Decision Status</label>
+                      <div className="text-sm font-semibold capitalize text-[#10b981] bg-[#f8fafc] p-3 rounded-lg border border-[#e2e8f2]">
                         {decideStatus.replace('_', ' ')}
                       </div>
                     </div>
 
                     {decideStatus === 'approved' && (
                       <div>
-                        <label className="block text-xs font-semibold text-gray-400 mb-1">Plan Expiration Date (Required)</label>
+                        <label className="block text-xs font-semibold text-[#64748b] mb-1">Plan Expiration Date (Required)</label>
                         <input
                           type="date"
                           value={decideExpDate}
                           onChange={e => setDecideExpDate(e.target.value)}
-                          className="w-full bg-[#030604] border border-[#0f281b] rounded-lg px-4 py-2 text-sm focus:outline-none focus:border-[#10b981]"
+                          className="w-full bg-[#f8fafc] border border-[#e2e8f2] rounded-lg px-4 py-2 text-sm focus:outline-none focus:border-[#10b981]"
                         />
                       </div>
                     )}
@@ -914,14 +914,14 @@ export default function GatewayPage() {
                           setDecideStatus('')
                           setDecideExpDate('')
                         }}
-                        className="flex-1 py-2 bg-gray-900 hover:bg-gray-800 text-gray-300 font-semibold rounded-xl text-xs uppercase"
+                        className="flex-1 py-2 bg-gray-900 hover:bg-gray-800 text-[#45566f] font-semibold rounded-xl text-xs uppercase"
                       >
                         Cancel
                       </button>
                       <button
                         onClick={handlePlanDecideSubmit}
                         disabled={decideStatus === 'approved' && !decideExpDate}
-                        className="flex-1 py-2 bg-[#10b981] hover:bg-[#0c9063] disabled:bg-emerald-950/20 disabled:text-gray-500 disabled:cursor-not-allowed text-white font-bold rounded-xl text-xs uppercase"
+                        className="flex-1 py-2 bg-[#10b981] hover:bg-[#0c9063] disabled:bg-emerald-50/20 disabled:text-[#8494ac] disabled:cursor-not-allowed text-[#10233f] font-bold rounded-xl text-xs uppercase"
                       >
                         Confirm
                       </button>
@@ -939,14 +939,14 @@ export default function GatewayPage() {
         {activeTab === 'sync' && (
           <div className="space-y-8 relative z-10">
             {/* Sync control block */}
-            <div className="bg-[#050b08] border border-[#0e2417] rounded-2xl p-6 shadow-lg flex flex-col md:flex-row items-center justify-between gap-6">
+            <div className="bg-white border border-[#e2e8f2] rounded-2xl p-6 shadow-lg flex flex-col md:flex-row items-center justify-between gap-6">
               <div className="flex items-start gap-4">
                 <div className="bg-[#10b981]/10 p-3.5 rounded-2xl text-[#10b981]">
                   <Database size={32} />
                 </div>
                 <div>
-                  <h2 className="text-xl font-bold text-white mb-1">National Forest Information System (NFIS)</h2>
-                  <p className="text-xs text-gray-400 max-w-lg leading-relaxed">
+                  <h2 className="text-xl font-bold text-[#10233f] mb-1">National Forest Information System (NFIS)</h2>
+                  <p className="text-xs text-[#64748b] max-w-lg leading-relaxed">
                     Synchronize digitized forest inventory coordinates, species details, tree counts, and approved operational plans with the federal ministry and FAO KMS system databases.
                   </p>
                 </div>
@@ -956,32 +956,32 @@ export default function GatewayPage() {
                 <button
                   onClick={handleTriggerSync}
                   disabled={syncing}
-                  className="bg-[#10b981] hover:bg-[#0c9063] disabled:bg-[#122a1e] disabled:text-gray-500 disabled:cursor-not-allowed text-white px-5 py-3.5 rounded-xl shadow-lg transition-colors font-bold text-xs uppercase tracking-wider flex items-center gap-2"
+                  className="bg-[#10b981] hover:bg-[#0c9063] disabled:bg-[#122a1e] disabled:text-[#8494ac] disabled:cursor-not-allowed text-[#10233f] px-5 py-3.5 rounded-xl shadow-lg transition-colors font-bold text-xs uppercase tracking-wider flex items-center gap-2"
                 >
                   <Activity size={16} className={syncing ? 'animate-spin' : ''} />
                   {syncing ? 'Syncing Databases...' : 'Trigger Sync'}
                 </button>
               ) : (
-                <div className="bg-amber-950/20 border border-amber-500/20 px-4 py-3 rounded-xl text-xs text-amber-500 font-semibold">
+                <div className="bg-amber-50/20 border border-amber-500/20 px-4 py-3 rounded-xl text-xs text-amber-500 font-semibold">
                   Operator access required to trigger manual syncs.
                 </div>
               )}
             </div>
 
             {/* Sync History Logs */}
-            <div className="bg-[#050b08] border border-[#0e2417] rounded-2xl p-6">
-              <h3 className="text-base font-semibold text-white mb-4">Sync History Logs</h3>
+            <div className="bg-white border border-[#e2e8f2] rounded-2xl p-6">
+              <h3 className="text-base font-semibold text-[#10233f] mb-4">Sync History Logs</h3>
               {loadingSync ? (
                 <div className="h-32 flex justify-center items-center">
                   <div className="animate-spin rounded-full h-6 w-6 border-t border-[#10b981]" />
                 </div>
               ) : syncLogs.length === 0 ? (
-                <div className="text-center p-8 text-gray-500 text-xs">No database sync runs recorded. Trigger manual sync above.</div>
+                <div className="text-center p-8 text-[#8494ac] text-xs">No database sync runs recorded. Trigger manual sync above.</div>
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs border-collapse">
                     <thead>
-                      <tr className="border-b border-[#0e2417] text-gray-400 font-bold uppercase tracking-widest bg-[#030604]">
+                      <tr className="border-b border-[#e2e8f2] text-[#64748b] font-bold uppercase tracking-widest bg-[#f8fafc]">
                         <th className="p-4">Sync Timestamp</th>
                         <th className="p-4">Sync Type</th>
                         <th className="p-4">Records Transferred</th>
@@ -991,18 +991,18 @@ export default function GatewayPage() {
                     </thead>
                     <tbody className="divide-y divide-[#0e2417]">
                       {syncLogs.map(log => (
-                        <tr key={log.id} className="hover:bg-[#07100b] transition-colors">
-                          <td className="p-4 text-white font-mono">{new Date(log.synced_at).toLocaleString()}</td>
-                          <td className="p-4 text-gray-300 capitalize font-medium">{log.sync_type.replace('_', ' ')}</td>
+                        <tr key={log.id} className="hover:bg-white transition-colors">
+                          <td className="p-4 text-[#10233f] font-mono">{new Date(log.synced_at).toLocaleString()}</td>
+                          <td className="p-4 text-[#45566f] capitalize font-medium">{log.sync_type.replace('_', ' ')}</td>
                           <td className="p-4 text-[#10b981] font-mono font-bold">{log.records_synced} items</td>
                           <td className="p-4">
                             <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
-                              log.status === 'success' ? 'bg-[#0f2d1e] text-[#10b981] border border-[#10b981]/20' : 'bg-red-950/20 text-red-500 border border-red-500/20'
+                              log.status === 'success' ? 'bg-emerald-50 text-[#10b981] border border-[#10b981]/20' : 'bg-red-50/20 text-red-500 border border-red-500/20'
                             }`}>
                               {log.status}
                             </span>
                           </td>
-                          <td className="p-4 text-gray-400">{log.error_message || 'None'}</td>
+                          <td className="p-4 text-[#64748b]">{log.error_message || 'None'}</td>
                         </tr>
                       ))}
                     </tbody>

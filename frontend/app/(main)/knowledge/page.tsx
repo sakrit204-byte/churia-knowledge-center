@@ -21,10 +21,6 @@ import {
   Download,
 } from 'lucide-react'
 
-const API_URL =
-  process.env.NEXT_PUBLIC_API_URL ||
-  'http://127.0.0.1:8000'
-
 interface ContentItem {
   id: string
   title: string
@@ -33,15 +29,21 @@ interface ContentItem {
   source_type?: string
   tags?: string[]
   created_at?: string
-  thumbnail_path?: string
-  file_path?: string
+  // Absolute URLs returned by the public /content API (built from
+  // PUBLIC_BACKEND_URL on the backend) — load directly, no prefixing.
+  thumbnail_url?: string | null
+  file_url?: string | null
   original_filename?: string
   content_type?: string
   import_source?: string
+  published_at?: string | null
+  authors?: { full_name: string }[]
 }
 
 export default function KnowledgePage() {
-  const { user } = useAuth()
+  const { user, role } = useAuth()
+  // Readers (viewer role) get a minimal view: title, author, published date only.
+  const viewerMode = role === 'viewer'
 
   // ─────────────────────────────────────
   // STATES
@@ -68,8 +70,17 @@ export default function KnowledgePage() {
       'all' |
       'journal' |
       'brochure' |
-      'research'
+      'research' |
+      'notice'
     >('all')
+
+  // Map a filter key to the actual content_type value.
+  const TYPE_MATCH: Record<string, string> = {
+    journal: 'journal',
+    brochure: 'brochure',
+    research: 'research_paper',
+    notice: 'notice',
+  }
 
   // ─────────────────────────────────────
   // FETCH CONTENT
@@ -135,21 +146,10 @@ export default function KnowledgePage() {
 
     // TYPE FILTER
     if (typeFilter !== 'all') {
-      const contentType =
-        item.content_type
-          ?.toLowerCase()
-
-      const tagMatch =
-        item.tags?.some((tag) =>
-          tag
-            .toLowerCase()
-            .includes(typeFilter)
-        )
-
-      if (
-        contentType !== typeFilter &&
-        !tagMatch
-      ) {
+      const want = TYPE_MATCH[typeFilter] || typeFilter
+      const contentType = item.content_type?.toLowerCase()
+      const tagMatch = item.tags?.some((tag) => tag.toLowerCase().includes(typeFilter))
+      if (contentType !== want && !tagMatch) {
         return false
       }
     }
@@ -252,19 +252,19 @@ export default function KnowledgePage() {
 
   // VIEW FILE
   const handleView = (item: ContentItem) => {
-    if (item.file_path) {
+    if (item.file_url) {
       // Increment view count in background
       api.post(`/content/${item.id}/view`).catch(() => {})
-      window.open(`${API_URL}${item.file_path}`, '_blank')
+      window.open(item.file_url, '_blank')
     }
   }
 
   // DOWNLOAD FILE
   const handleDownload = async (item: ContentItem) => {
-    if (item.file_path) {
+    if (item.file_url) {
       try {
         await api.post(`/content/${item.id}/download`)
-        window.open(`${API_URL}${item.file_path}`, '_blank')
+        window.open(item.file_url, '_blank')
       } catch (err) {
         console.error('Failed to trigger download:', err)
       }
@@ -442,6 +442,13 @@ export default function KnowledgePage() {
               >
                 Research Papers
               </button>
+
+              <button
+                onClick={() => setTypeFilter('notice')}
+                className={`knowledge-filter-btn ${typeFilter === 'notice' ? 'active' : ''}`}
+              >
+                Notices
+              </button>
             </div>
 
           </div>
@@ -469,6 +476,30 @@ export default function KnowledgePage() {
         ) : (
           <div className="knowledge-grid">
             {filteredItems.map((item) => (
+              viewerMode ? (
+                /* Reader view — title, author, published date, read button only */
+                <article key={item.id} className="knowledge-card">
+                  <div className="knowledge-card-body">
+                    <h2 className="knowledge-card-title">{item.title || 'Untitled'}</h2>
+                    <div className="knowledge-card-meta" style={{ marginTop: 10 }}>
+                      <span>By {item.authors && item.authors.length
+                        ? item.authors.map((a) => a.full_name).join(', ')
+                        : (item.import_source || 'Government of Nepal')}</span>
+                    </div>
+                    <div className="knowledge-card-year" style={{ marginTop: 8 }}>
+                      <Calendar size={15} />
+                      &nbsp;Published {item.published_at
+                        ? new Date(item.published_at).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })
+                        : (item.publication_year || '—')}
+                    </div>
+                    <div className="knowledge-card-actions" style={{ marginTop: 14 }}>
+                      <button onClick={() => handleView(item)} className="knowledge-view-btn" disabled={!item.file_url}>
+                        <Eye size={16} /> Read
+                      </button>
+                    </div>
+                  </div>
+                </article>
+              ) : (
               <article
                 key={item.id}
                 className="knowledge-card"
@@ -476,9 +507,9 @@ export default function KnowledgePage() {
 
                 {/* PREVIEW */}
                 <div className="knowledge-pdf-preview">
-                  {item.thumbnail_path ? (
+                  {item.thumbnail_url ? (
                     <img
-                      src={`${API_URL}${item.thumbnail_path}`}
+                      src={item.thumbnail_url}
                       alt={item.title}
                       className="knowledge-pdf-thumbnail"
                     />
@@ -552,7 +583,7 @@ export default function KnowledgePage() {
                     <button
                       onClick={() => handleView(item)}
                       className="knowledge-view-btn"
-                      disabled={!item.file_path}
+                      disabled={!item.file_url}
                     >
                       <Eye size={16} />
                       View
@@ -561,7 +592,7 @@ export default function KnowledgePage() {
                     <button
                       onClick={() => handleDownload(item)}
                       className="knowledge-download-btn"
-                      disabled={!item.file_path}
+                      disabled={!item.file_url}
                     >
                       <Download size={16} />
                       Download
@@ -571,6 +602,7 @@ export default function KnowledgePage() {
                 </div>
 
               </article>
+              )
             ))}
           </div>
         )}

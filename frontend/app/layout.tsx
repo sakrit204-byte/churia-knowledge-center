@@ -68,7 +68,7 @@ export default function RootLayout({
       className={`${oxanium.variable} ${dmSans.variable} ${jetbrainsMono.variable} ${notoDevanagari.variable}`}
       suppressHydrationWarning
     >
-      <body className="bg-black text-white antialiased">
+      <body className="antialiased">
 
         <AuthProvider>
 

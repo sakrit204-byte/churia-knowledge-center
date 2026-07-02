@@ -17,7 +17,8 @@ from app.api.deps import (
     require_operator,
     require_reviewer,
 )
-from app.db.database import execute, fetch, fetchrow, fetchval
+from app.core.config import settings
+from app.db.database import execute, fetch, fetchrow, fetchval, transaction
 from app.schemas.schemas import (
     ContentItemAdmin,
     ContentStatus,
@@ -148,7 +149,9 @@ async def get_panel_status(content_id: UUID):
         pending_count=pending,
         rejected_count=rejected,
         revision_count=revision,
-        is_consensus_reached=(approved == 3) or (rejected > 0),
+        # Consistent with the publish rule: consensus once no slots are pending
+        # (rejection or a full-panel approval), matching submit_decision.
+        is_consensus_reached=(rejected > 0) or (pending == 0 and len(decisions) >= settings.REVIEW_MIN_PANEL),
     )
 
 
@@ -173,99 +176,96 @@ async def submit_decision(
     - All 3 approvals auto-publish the content
     - Comments are mandatory for rejected or revision_requested decisions
     """
-    # 1. Verify slot exists
-    slot = await fetchrow(
-        "SELECT id, decision FROM review_decisions WHERE content_id = $1 AND reviewer_id = $2",
-        content_id,
-        current_user.id
-    )
+    # Critical section under a per-content advisory lock so two concurrent final
+    # votes cannot both miss consensus (stuck) or both publish (double-publish).
+    async with transaction() as conn:
+        await conn.execute("SELECT pg_advisory_xact_lock(hashtext($1))", f"review:{content_id}")
 
-    if not slot:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="You are not assigned as a reviewer for this content item.",
+        # 1. Verify this reviewer has an assigned slot.
+        slot = await conn.fetchrow(
+            "SELECT id, decision FROM review_decisions WHERE content_id = $1 AND reviewer_id = $2",
+            content_id, current_user.id,
+        )
+        if not slot:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="You are not assigned as a reviewer for this content item.",
+            )
+
+        # 2. Verify content exists + is reviewable.
+        content = await conn.fetchrow(
+            "SELECT status, title, submitted_by FROM content_items WHERE id = $1 AND deleted_at IS NULL",
+            content_id,
+        )
+        if not content:
+            raise HTTPException(status_code=404, detail="Content not found")
+
+        # No self-review: a reviewer may not vote on their own submission.
+        if content["submitted_by"] == current_user.id:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="You cannot review your own submission.",
+            )
+
+        content_status = content["status"]
+        if content_status not in ("submitted", "under_review"):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Content is no longer reviewable (status: {content_status})",
+            )
+
+        # 3. Record this decision.
+        updated_slot = await conn.fetchrow(
+            """
+            UPDATE review_decisions
+            SET decision = $1, comments = $2, reviewed_at = NOW()
+            WHERE content_id = $3 AND reviewer_id = $4
+            RETURNING *
+            """,
+            body.decision.value, body.comments, content_id, current_user.id,
         )
 
-    # 2. Verify content is in reviewable state
-    content = await fetchrow(
-        "SELECT status, title, submitted_by FROM content_items WHERE id = $1 AND deleted_at IS NULL",
-        content_id
-    )
-
-    if not content:
-        raise HTTPException(status_code=404, detail="Content not found")
-
-    content_status = content["status"]
-    if content_status not in ("submitted", "under_review"):
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Content is no longer reviewable (status: {content_status})",
+        # 4. Evaluate consensus over the FULL assigned panel.
+        all_decisions = await conn.fetch(
+            "SELECT decision FROM review_decisions WHERE content_id = $1", content_id,
         )
+        total = len(all_decisions)
+        approved_count = sum(1 for d in all_decisions if d["decision"] == "approved")
+        rejected_count = sum(1 for d in all_decisions if d["decision"] == "rejected")
+        revision_count = sum(1 for d in all_decisions if d["decision"] == "revision_requested")
+        pending_count = sum(1 for d in all_decisions if d["decision"] == "pending")
 
-    # 3. Update the decision slot
-    updated_slot = await fetchrow(
-        """
-        UPDATE review_decisions
-        SET decision = $1, comments = $2, reviewed_at = NOW()
-        WHERE content_id = $3 AND reviewer_id = $4
-        RETURNING *
-        """,
-        body.decision.value,
-        body.comments,
-        content_id,
-        current_user.id
-    )
+        # Any rejection rejects. Once no slots are pending: any revision request
+        # -> revision; otherwise publish ONLY if the full minimum panel approved
+        # (never on a single vote).
+        if rejected_count > 0:
+            new_status = "rejected"
+        elif pending_count == 0 and revision_count > 0:
+            new_status = "revision_requested"
+        elif pending_count == 0 and approved_count == total and total >= settings.REVIEW_MIN_PANEL:
+            new_status = "published"
+        else:
+            new_status = "under_review"
 
-    # 4. Fetch all decisions to evaluate consensus
-    all_decisions = await fetch(
-        "SELECT decision FROM review_decisions WHERE content_id = $1",
-        content_id
-    )
+        if new_status != content_status:
+            published_at_clause = ", published_at = NOW()" if new_status == "published" else ""
+            await conn.execute(
+                f"UPDATE content_items SET status = $1, updated_at = NOW() {published_at_clause} WHERE id = $2",
+                new_status, content_id,
+            )
 
-    approved_count = sum(1 for d in all_decisions if d["decision"] == "approved")
-    rejected_count = sum(1 for d in all_decisions if d["decision"] == "rejected")
-    revision_count = sum(1 for d in all_decisions if d["decision"] == "revision_requested")
-    pending_count = sum(1 for d in all_decisions if d["decision"] == "pending")
-
-    # Fetch publisher email for notification
-    publisher = await fetchrow(
-        "SELECT email FROM users WHERE id = $1",
-        content["submitted_by"]
-    )
-    publisher_email = publisher["email"] if publisher else None
-
-    new_status = content_status
-    if rejected_count > 0:
-        new_status = "rejected"
-    elif revision_count > 0 and pending_count == 0:
-        # Revision requested when all decisions submitted and no rejections, but revision requested
-        new_status = "revision_requested"
-    elif approved_count == 3:
-        new_status = "published"
-    else:
-        new_status = "under_review"
-
-    # Update content status if it changed
+    # ── Post-commit: notifications + audit (no locks held) ──
     if new_status != content_status:
-        published_at_clause = ", published_at = NOW()" if new_status == "published" else ""
-        await execute(
-            f"UPDATE content_items SET status = $1, updated_at = NOW() {published_at_clause} WHERE id = $2",
-            new_status,
-            content_id
-        )
-        
-        # Notify publisher
+        publisher = await fetchrow("SELECT email FROM users WHERE id = $1", content["submitted_by"])
+        publisher_email = publisher["email"] if publisher else None
         if publisher_email:
-            # For revision requested or rejected, use the current reviewer comments
             notif_comments = body.comments if new_status in ("rejected", "revision_requested") else None
             await notify_publisher_review_decision(
                 publisher_email=publisher_email,
                 content_title=content["title"],
                 decision=new_status,
-                comments=notif_comments
+                comments=notif_comments,
             )
-
-        # Log consensus audit event
         await log_audit_event(
             actor_id=current_user.id,
             action=f"CONTENT_REVIEW_CONSENSUS_{new_status.upper()}",
@@ -319,10 +319,12 @@ async def get_reviewer_comments(
 ):
     """
     Publishers can see comments on their own content.
-    Operators and reviewers can see all comments.
+    Operators, reviewers and superadmins can see all comments.
+    Everyone else (viewers / readers) is denied.
     """
-    # 1. If publisher, verify ownership
+    privileged = (UserRole.OPERATOR, UserRole.REVIEWER, UserRole.SUPERADMIN)
     if current_user.role == UserRole.PUBLISHER:
+        # Publisher: only their own submissions.
         content = await fetchrow(
             "SELECT submitted_by FROM content_items WHERE id = $1 AND deleted_at IS NULL",
             content_id
@@ -334,6 +336,12 @@ async def get_reviewer_comments(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="You can only view comments on your own submissions.",
             )
+    elif current_user.role not in privileged:
+        # Viewers / readers have no access to review decisions (IDOR fix).
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You do not have permission to view review comments.",
+        )
 
     decisions = await fetch(
         "SELECT id, decision, comments, reviewed_at, reviewer_id FROM review_decisions WHERE content_id = $1 AND decision != 'pending'",

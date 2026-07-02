@@ -9,6 +9,8 @@ Usage:
 
 import asyncio
 import os
+import secrets
+import string
 import sys
 from pathlib import Path
 import asyncpg
@@ -20,43 +22,30 @@ sys.path.insert(0, str(ROOT))
 
 from app.core.security import hash_password
 
+# Passwords are NOT hardcoded. Each account's password comes from its env var
+# if set, otherwise a strong random one is generated and printed ONCE below.
 INITIAL_USERS = [
-    {
-        "email": "superadmin@brcrn.gov.np",
-        "password": "BRCRNAdmin@2025!",   # Change immediately after first login
-        "full_name": "BRCRN System Administrator",
-        "role": "superadmin",
-        "organization": "BRCRN PMU",
-    },
-    {
-        "email": "reviewer1@brcrn.gov.np",
-        "password": "BRCRNReview@2025!",
-        "full_name": "Reviewer One",
-        "role": "reviewer",
-        "organization": "BRCRN Review Panel",
-    },
-    {
-        "email": "reviewer2@brcrn.gov.np",
-        "password": "BRCRNReview@2025!",
-        "full_name": "Reviewer Two",
-        "role": "reviewer",
-        "organization": "BRCRN Review Panel",
-    },
-    {
-        "email": "reviewer3@brcrn.gov.np",
-        "password": "BRCRNReview@2025!",
-        "full_name": "Reviewer Three",
-        "role": "reviewer",
-        "organization": "BRCRN Review Panel",
-    },
-    {
-        "email": "operator@brcrn.gov.np",
-        "password": "BRCRNOps@2025!",
-        "full_name": "BRCRN Content Operator",
-        "role": "operator",
-        "organization": "BRCRN PMU",
-    },
+    {"email": "superadmin@brcrn.gov.np", "env": "SEED_SUPERADMIN_PASSWORD",
+     "full_name": "BRCRN System Administrator", "role": "superadmin", "organization": "BRCRN PMU"},
+    {"email": "reviewer1@brcrn.gov.np", "env": "SEED_REVIEWER1_PASSWORD",
+     "full_name": "Reviewer One", "role": "reviewer", "organization": "BRCRN Review Panel"},
+    {"email": "reviewer2@brcrn.gov.np", "env": "SEED_REVIEWER2_PASSWORD",
+     "full_name": "Reviewer Two", "role": "reviewer", "organization": "BRCRN Review Panel"},
+    {"email": "reviewer3@brcrn.gov.np", "env": "SEED_REVIEWER3_PASSWORD",
+     "full_name": "Reviewer Three", "role": "reviewer", "organization": "BRCRN Review Panel"},
+    {"email": "operator@brcrn.gov.np", "env": "SEED_OPERATOR_PASSWORD",
+     "full_name": "BRCRN Content Operator", "role": "operator", "organization": "BRCRN PMU"},
 ]
+
+
+def _strong_password() -> str:
+    """A 20-char password satisfying the policy (upper/lower/digit/symbol)."""
+    alphabet = string.ascii_letters + string.digits + "!@#$%^&*-_"
+    while True:
+        pw = "".join(secrets.choice(alphabet) for _ in range(20))
+        if (any(c.islower() for c in pw) and any(c.isupper() for c in pw)
+                and any(c.isdigit() for c in pw) and any(c in "!@#$%^&*-_" for c in pw)):
+            return pw
 
 
 async def seed():
@@ -90,9 +79,11 @@ async def seed():
             await conn.close()
             sys.exit(1)
 
+        created: list[tuple[str, str]] = []
         for user in INITIAL_USERS:
             print(f"\nCreating/updating {user['role']}: {user['email']}")
-            pwd_hash = hash_password(user["password"])
+            password = os.getenv(user["env"]) or _strong_password()
+            pwd_hash = hash_password(password)
 
             try:
                 # Insert or update user credentials
@@ -115,7 +106,7 @@ async def seed():
                     user["organization"],
                 )
                 print(f"  [SUCCESS] User {user['email']} created/updated successfully.")
-                print(f"  [WARNING] Password: {user['password']} — CHANGE IMMEDIATELY after first login.")
+                created.append((user["email"], password))
             except Exception as e:
                 print(f"  [FAILED] Failed to create user: {e}")
 
@@ -123,8 +114,10 @@ async def seed():
         await conn.close()
 
     print("\n" + "=" * 60)
-    print("Seeding complete!")
-    print("\nIMPORTANT: Remember to change default passwords on your first login.")
+    print("Seeding complete! Store these credentials now — they are not saved:")
+    for email, password in created:
+        print(f"  {email:<28} {password}")
+    print("\nIMPORTANT: rotate these passwords after first login.")
     print("=" * 60 + "\n")
 
 

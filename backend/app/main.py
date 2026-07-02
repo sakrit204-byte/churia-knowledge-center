@@ -1,7 +1,7 @@
 """
 BRCRN Knowledge Center — FastAPI Application
 Main application factory with:
-  - Startup/shutdown lifespan (DB pool, Supabase, Sentry)
+  - Startup/shutdown lifespan (PostgreSQL pool, Sentry)
   - Security middleware stack
   - Rate limiting
   - CORS (strict allowlist)
@@ -44,10 +44,13 @@ log = structlog.get_logger(__name__)
 
 # ── Rate Limiter ──────────────────────────────────────────────────────────────
 
+# Use Redis for shared rate-limit state when configured; otherwise fall back to
+# in-memory (single-process) so the API runs without a Redis dependency.
+_rl_storage = settings.REDIS_URL if settings.REDIS_URL.startswith(("redis://", "rediss://")) else "memory://"
 limiter = Limiter(
     key_func=get_remote_address,
     default_limits=[settings.RATE_LIMIT_PUBLIC],
-    storage_uri=settings.REDIS_URL,
+    storage_uri=_rl_storage,
 )
 
 
@@ -78,6 +81,17 @@ async def lifespan(app: FastAPI):
     os.makedirs("storage/thumbnails", exist_ok=True)
 
     await init_db_pool()
+
+    # Kick off a full multi-site PDF discovery as soon as the backend starts.
+    # Enqueued to Celery (non-blocking); requires a running worker. Failures to
+    # enqueue (e.g. broker down) must never block startup.
+    if settings.DISCOVERY_ON_STARTUP:
+        try:
+            from app.worker.celery_app import run_discovery_task  # noqa: PLC0415
+            run_discovery_task.delay(full=True)
+            log.info("startup_discovery_enqueued")
+        except Exception as exc:  # noqa: BLE001
+            log.warning("startup_discovery_enqueue_failed", error=str(exc))
 
     log.info("brcrn_backend_ready")
 
@@ -167,9 +181,20 @@ def create_app() -> FastAPI:
             if settings.is_production
             else str(exc)
         )
+        # This handler runs in Starlette's outermost error middleware, which is
+        # OUTSIDE CORSMiddleware — so we must attach CORS headers ourselves.
+        # Without them the browser blocks the 500 and the client sees an opaque
+        # "Network Error" instead of the real message.
+        headers: dict[str, str] = {}
+        origin = request.headers.get("origin")
+        if origin and origin in settings.allowed_origins_list:
+            headers["Access-Control-Allow-Origin"] = origin
+            headers["Access-Control-Allow-Credentials"] = "true"
+            headers["Vary"] = "Origin"
         return JSONResponse(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             content={"success": False, "message": message, "request_id": request_id},
+            headers=headers,
         )
 
     # ── API Routes ────────────────────────────────────────────

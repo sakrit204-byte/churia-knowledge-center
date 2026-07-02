@@ -201,11 +201,42 @@ async def generate_pdf_thumbnail_bytes(
 
 # ── PDF Text Extraction (for AI) ──────────────────────────────────────────────
 
+def _ocr_pdf(file_bytes: bytes, max_chars: int) -> str:
+    """
+    OCR the first pages of a (likely scanned) PDF with Tesseract. Renders each
+    page to an image via PyMuPDF, then runs pytesseract. Local, no external API.
+    """
+    from app.core.config import settings  # noqa: PLC0415
+    try:
+        import fitz  # noqa: PLC0415
+        import pytesseract  # noqa: PLC0415
+        from PIL import Image  # noqa: PLC0415
+
+        doc = fitz.open(stream=file_bytes, filetype="pdf")
+        parts: list[str] = []
+        for i in range(min(len(doc), settings.OCR_MAX_PAGES)):
+            pix = doc.load_page(i).get_pixmap(dpi=settings.OCR_DPI)
+            img = Image.open(io.BytesIO(pix.tobytes("png")))
+            text = pytesseract.image_to_string(img, lang=settings.OCR_LANG)
+            if text:
+                parts.append(text.strip())
+            if sum(len(t) for t in parts) >= max_chars:
+                break
+        return "\n\n".join(parts)[:max_chars]
+    except Exception as exc:
+        log.warning("pdf_ocr_failed", error=str(exc))
+        return ""
+
+
 async def extract_pdf_text(file_bytes: bytes, max_chars: int = 8000) -> str:
     """
-    Extract text from a PDF for AI summarisation and embedding generation.
-    Limits output to max_chars to keep within LLM context windows.
+    Extract text from a PDF for classification.
+
+    Tries native text extraction first; if that yields too little (a scanned /
+    image-only PDF) and OCR is enabled, falls back to Tesseract OCR.
+    Limits output to max_chars.
     """
+    from app.core.config import settings  # noqa: PLC0415
     loop = asyncio.get_event_loop()
 
     def _extract() -> str:
@@ -219,10 +250,18 @@ async def extract_pdf_text(file_bytes: bytes, max_chars: int = 8000) -> str:
                     text_parts.append(text.strip())
                 if sum(len(t) for t in text_parts) >= max_chars:
                     break
-            full_text = "\n\n".join(text_parts)
-            return full_text[:max_chars]
+            full_text = "\n\n".join(text_parts)[:max_chars]
         except Exception as exc:
             log.warning("pdf_text_extraction_failed", error=str(exc))
-            return ""
+            full_text = ""
+
+        # Scanned/image-only PDF → too little native text → OCR fallback.
+        if settings.OCR_ENABLED and len(full_text.strip()) < settings.OCR_MIN_TEXT_CHARS:
+            ocr_text = _ocr_pdf(file_bytes, max_chars)
+            if len(ocr_text.strip()) > len(full_text.strip()):
+                log.info("pdf_ocr_used", ocr_chars=len(ocr_text))
+                return ocr_text
+
+        return full_text
 
     return await loop.run_in_executor(None, _extract)

@@ -23,16 +23,31 @@ RUN pip install --no-cache-dir --prefix=/install -r requirements.txt
 # ── Stage 2: Production ───────────────────────────────────────
 FROM python:3.11-slim AS production
 
-# Security: run as non-root user
-RUN groupadd -r brcrn && useradd -r -g brcrn brcrn
+# Security: run as non-root user (with a writable home for Chromium)
+RUN groupadd -r brcrn && useradd -r -g brcrn -m -d /home/brcrn brcrn
 
 WORKDIR /app
 
-# Runtime dependencies (libmagic for python-magic, ClamAV client)
+# Runtime dependencies:
+#   libmagic1            — python-magic (MIME sniffing)
+#   curl                 — healthcheck
+#   chromium + driver    — Selenium headless rendering of lazy-loaded pages
+#   fonts-liberation     — basic fonts so Chromium renders/paginates correctly
 RUN apt-get update && apt-get install -y --no-install-recommends \
     libmagic1 \
     curl \
+    chromium \
+    chromium-driver \
+    fonts-liberation \
+    tesseract-ocr \
+    tesseract-ocr-nep \
     && rm -rf /var/lib/apt/lists/*
+
+# Tell the importer where the browser/driver live, and give Chromium a writable
+# HOME (it runs as the non-root "brcrn" user).
+ENV CHROME_BINARY_PATH=/usr/bin/chromium \
+    CHROMEDRIVER_PATH=/usr/bin/chromedriver \
+    HOME=/home/brcrn
 
 # Copy installed packages from builder
 COPY --from=builder /install /usr/local

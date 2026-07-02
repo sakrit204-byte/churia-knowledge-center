@@ -105,6 +105,7 @@ async def get_current_user(
 
 _ROLE_HIERARCHY: dict[str, int] = {
     "public": 0,
+    "viewer": 0,      # registered reader — read-only, same privilege as public
     "publisher": 1,
     "operator": 2,
     "reviewer": 3,
@@ -149,14 +150,10 @@ require_superadmin = require_role(UserRole.SUPERADMIN)
 # ── IP Address Extraction ─────────────────────────────────────────────────────
 
 def get_client_ip(request: Request) -> str:
-    """Extract real client IP, respecting Cloudflare/proxy headers."""
-    cf_ip = request.headers.get("CF-Connecting-IP")
-    if cf_ip:
-        return cf_ip
-    forwarded_for = request.headers.get("X-Forwarded-For")
-    if forwarded_for:
-        return forwarded_for.split(",")[0].strip()
-    return request.client.host if request.client else "unknown"
+    """Real client IP — trusted-proxy-aware, ignores spoofable forwarded headers
+    unless the direct peer is an allow-listed proxy (see app.core.request_ip)."""
+    from app.core.request_ip import get_client_ip as _impl  # noqa: PLC0415
+    return _impl(request)
 
 
 # ── Email Verification Guard ──────────────────────────────────────────────────

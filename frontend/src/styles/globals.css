@@ -53,14 +53,11 @@
   /* Layout */
   --container-width: 1380px;
 
-  /* Navbar Heights */
-  --navbar-top-height: 132px;
-  --navbar-main-height: 82px;
+  /* Navbar Heights (Gov of Nepal banner + white nav bar) */
+  --navbar-top-height: 101px;
+  --navbar-main-height: 54px;
 
-  --navbar-total-height: calc(
-    var(--navbar-top-height) +
-    var(--navbar-main-height)
-  );
+  --navbar-total-height: 155px;
 
   /* Hero */
   --hero-min-height: calc(

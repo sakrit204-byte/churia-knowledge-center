@@ -6,6 +6,7 @@ Local database integration using asyncpg, replacing Supabase.
 from __future__ import annotations
 
 import json
+from pathlib import Path
 from uuid import UUID, uuid4
 from typing import Annotated
 from datetime import datetime, time, timedelta
@@ -14,9 +15,12 @@ import structlog
 from fastapi import (
     APIRouter,
     Depends,
+    File,
+    Form,
     HTTPException,
     Query,
     Request,
+    UploadFile,
     status,
 )
 
@@ -29,6 +33,8 @@ from app.api.deps import (
     verify_content_ownership_or_admin,
 )
 
+from app.core.config import settings
+
 from app.core.security import (
     validate_bypass_confirmation,
 )
@@ -38,6 +44,7 @@ from app.db.database import (
     fetch,
     fetchrow,
     fetchval,
+    transaction,
 )
 
 from app.schemas.schemas import (
@@ -65,6 +72,9 @@ from app.services.email_service import (
     notify_reviewers_new_submission,
     notify_bypass_used,
 )
+
+from app.services.converters import convert_docx_to_pdf
+from app.services.file_service import generate_pdf_thumbnail_bytes
 
 log = structlog.get_logger(__name__)
 
@@ -138,6 +148,24 @@ async def _fetch_authors(author_ids: list[UUID] | None) -> list[UserPublicProfil
     ]
 
 
+def _storage_url(path: str | None) -> str | None:
+    """
+    Build a client-loadable URL for a file served from the /storage mount.
+    Stored paths look like "/storage/documents/<uuid>.pdf". When
+    PUBLIC_BACKEND_URL is configured we return an absolute URL (needed when the
+    frontend runs on a different origin); otherwise the relative path is kept.
+    """
+    if not path:
+        return None
+    # Scraped documents reference an external PDF URL — return it untouched.
+    if path.startswith("http://") or path.startswith("https://"):
+        return path
+    base = settings.public_backend_base
+    if not base:
+        return path
+    return f"{base}{path}" if path.startswith("/") else f"{base}/{path}"
+
+
 async def _row_to_public(row: dict) -> ContentItemPublic:
     author_ids = row.get("author_ids") or []
     authors = await _fetch_authors(author_ids)
@@ -167,6 +195,8 @@ async def _row_to_public(row: dict) -> ContentItemPublic:
         ai_summary=row.get("ai_summary"),
         published_at=row.get("published_at"),
         metadata=metadata_dict,
+        thumbnail_url=_storage_url(row.get("thumbnail_path")),
+        file_url=_storage_url(row.get("file_path")),
         authors=authors,
     )
 
@@ -376,6 +406,7 @@ async def submit_new_content(
     body: SubmitContentRequest,
     current_user: Annotated[UserProfile, Depends(get_current_user)],
     request: Request,
+    _pub: Annotated[UserProfile, Depends(require_publisher)] = None,
 ):
     metadata_json = json.dumps(body.metadata)
 
@@ -409,6 +440,114 @@ async def submit_new_content(
     )
 
     return await _row_to_admin(item)
+
+
+_MANUAL_TYPES = {"brochure", "journal", "research_paper", "notice"}
+_IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".gif", ".webp"}
+
+
+@admin_router.post(
+    "/manual",
+    response_model=ContentItemAdmin,
+    status_code=status.HTTP_201_CREATED,
+    summary="Manually upload a document (PDF / image / DOCX). DOCX is converted to PDF.",
+)
+async def manual_upload(
+    request: Request,
+    file: UploadFile = File(...),
+    title: Annotated[str, Form()] = "",
+    content_type: Annotated[str, Form()] = "brochure",
+    abstract: Annotated[str, Form()] = "",
+    current_user: Annotated[UserProfile, Depends(get_current_user)] = None,
+    _op: UserProfile = Depends(require_operator),
+):
+    ctype = (content_type or "").strip().lower()
+    if ctype not in _MANUAL_TYPES:
+        raise HTTPException(status_code=400, detail=f"content_type must be one of {sorted(_MANUAL_TYPES)}")
+
+    title = (title or "").strip() or Path(file.filename or "Document").stem
+    data = await file.read()
+    if not data:
+        raise HTTPException(status_code=400, detail="Empty file.")
+    if len(data) > settings.max_file_size_bytes:
+        raise HTTPException(status_code=413, detail=f"File too large. Maximum is {settings.MAX_FILE_SIZE_MB} MB.")
+
+    ext = Path(file.filename or "").suffix.lower()
+    ct = (file.content_type or "").lower()
+    is_pdf = ext == ".pdf" or ct == "application/pdf"
+    is_docx = ext == ".docx" or "wordprocessingml" in ct
+    is_image = ext in _IMAGE_EXTS or ct.startswith("image/")
+
+    docs_dir = Path("storage/documents")
+    thumbs_dir = Path("storage/thumbnails")
+    docs_dir.mkdir(parents=True, exist_ok=True)
+    thumbs_dir.mkdir(parents=True, exist_ok=True)
+
+    original = (file.filename or "document")[:255]
+    thumb_path = None
+    page_count = None
+    converted = False
+
+    # DOCX → PDF (LibreOffice / Word / pure-python fallback)
+    if is_docx:
+        pdf = convert_docx_to_pdf(data)
+        if not pdf:
+            raise HTTPException(status_code=422, detail="Could not convert DOCX to PDF. Install LibreOffice on the server, or upload a PDF.")
+        data = pdf
+        is_pdf, is_docx, converted = True, False, True
+
+    if is_pdf:
+        store_ext = ".pdf"
+        try:
+            import fitz  # noqa: PLC0415
+            _d = fitz.open(stream=data, filetype="pdf")
+            page_count = _d.page_count
+            _d.close()
+        except Exception:  # noqa: BLE001
+            page_count = None
+        try:
+            tb = await generate_pdf_thumbnail_bytes(data)
+            if tb:
+                tn = f"{uuid4()}.jpg"
+                (thumbs_dir / tn).write_bytes(tb)
+                thumb_path = f"/storage/thumbnails/{tn}"
+        except Exception:  # noqa: BLE001
+            thumb_path = None
+    elif is_image:
+        store_ext = ext or ".jpg"
+    else:
+        raise HTTPException(status_code=400, detail="Only PDF, image, or DOCX files are allowed.")
+
+    fname = f"{uuid4()}{store_ext}"
+    (docs_dir / fname).write_bytes(data)
+    file_path = f"/storage/documents/{fname}"
+    if is_image and not thumb_path:
+        thumb_path = file_path  # the image is its own thumbnail
+
+    meta = {"manual_upload": True}
+    if page_count:
+        meta["page_count"] = page_count
+    if converted:
+        meta["converted_from_docx"] = True
+
+    new_id = await fetchval(
+        """
+        INSERT INTO content_items (
+            title, abstract, content_type, submitted_by, tags, language, status,
+            file_path, thumbnail_path, file_size_bytes, original_filename, metadata,
+            published_at, created_at, updated_at
+        ) VALUES ($1, $2, $3, $4, $5, 'en', 'published', $6, $7, $8, $9, $10, NOW(), NOW(), NOW())
+        RETURNING id
+        """,
+        title, abstract, ctype, current_user.id, ["Government", ctype],
+        file_path, thumb_path, len(data), original, json.dumps(meta),
+    )
+    await log_audit_event(
+        actor_id=current_user.id, action="CONTENT_MANUAL_UPLOAD", target_table="content_items",
+        target_id=new_id, new_value={"title": title, "content_type": ctype}, ip_address=get_client_ip(request),
+    )
+    row = await _get_any_item_or_404(new_id)
+    return await _row_to_admin(row)
 
 
 @admin_router.get(
@@ -624,6 +763,7 @@ async def submit_content_for_review(
     content_id: UUID,
     current_user: Annotated[UserProfile, Depends(get_current_user)],
     request: Request,
+    _pub: Annotated[UserProfile, Depends(require_publisher)] = None,
 ):
     await verify_content_ownership_or_admin(content_id, current_user)
     content = await _get_any_item_or_404(content_id)
@@ -634,33 +774,44 @@ async def submit_content_for_review(
             detail=f"Content must be draft or revision requested (current: {content['status']})",
         )
 
-    # 1. Fetch up to 3 active reviewers
+    # 1. Assign a full reviewer panel, EXCLUDING the submitter (no self-review),
+    #    and require a real minimum panel so a single vote can't auto-publish.
+    panel_size = settings.REVIEW_MIN_PANEL
     reviewers = await fetch(
-        "SELECT id, email FROM users WHERE role = 'reviewer' AND is_active = TRUE AND deleted_at IS NULL LIMIT 3"
+        """
+        SELECT id, email FROM users
+        WHERE role = 'reviewer' AND is_active = TRUE AND deleted_at IS NULL
+          AND id != $1
+        ORDER BY random()
+        LIMIT $2
+        """,
+        content["submitted_by"],
+        panel_size,
     )
 
-    if not reviewers:
+    if len(reviewers) < panel_size:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="No active reviewers are currently registered. Submissions cannot enter review status.",
+            detail=(
+                f"A review panel of {panel_size} reviewers is required, but only "
+                f"{len(reviewers)} eligible reviewer(s) are registered. Ask an "
+                f"administrator to assign more reviewers."
+            ),
         )
 
-    # 2. Reset/Create reviewer decisions
-    # Clear any old decisions
-    await execute("DELETE FROM review_decisions WHERE content_id = $1", content_id)
-
-    for r in reviewers:
-        await execute(
-            "INSERT INTO review_decisions (content_id, reviewer_id, decision) VALUES ($1, $2, 'pending')",
+    # 2. Reset decisions + move to submitted, atomically (all-or-nothing).
+    async with transaction() as conn:
+        await conn.execute("DELETE FROM review_decisions WHERE content_id = $1", content_id)
+        for r in reviewers:
+            await conn.execute(
+                "INSERT INTO review_decisions (content_id, reviewer_id, decision) VALUES ($1, $2, 'pending')",
+                content_id,
+                r["id"],
+            )
+        updated_row = await conn.fetchrow(
+            "UPDATE content_items SET status = 'submitted', submitted_at = NOW(), updated_at = NOW() WHERE id = $1 RETURNING *",
             content_id,
-            r["id"]
         )
-
-    # 3. Update status to submitted
-    updated_row = await fetchrow(
-        "UPDATE content_items SET status = 'submitted', submitted_at = NOW(), updated_at = NOW() WHERE id = $1 RETURNING *",
-        content_id
-    )
 
     # 4. Notify reviewers by email
     reviewer_emails = [r["email"] for r in reviewers]
@@ -686,7 +837,7 @@ async def submit_content_for_review(
 @admin_router.post(
     "/{content_id}/bypass",
     response_model=ContentItemAdmin,
-    summary="Bypass review consensus and publish immediately — Operator only",
+    summary="Bypass review consensus and publish immediately (Operator/SuperAdmin)",
 )
 async def bypass_content_review(
     content_id: UUID,
@@ -694,11 +845,11 @@ async def bypass_content_review(
     current_user: Annotated[UserProfile, Depends(get_current_user)],
     request: Request,
 ):
-    # Only operator/admin
+    # Only operator / superadmin
     if current_user.role not in (UserRole.OPERATOR, UserRole.SUPERADMIN):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Only operators or superadmins can perform emergency review bypass.",
+            detail="Only operators or superadmins can bypass the review panel.",
         )
 
     content = await _get_any_item_or_404(content_id)
@@ -706,48 +857,72 @@ async def bypass_content_review(
     if content["status"] not in (ContentStatus.SUBMITTED.value, ContentStatus.UNDER_REVIEW.value, ContentStatus.REVISION_REQUESTED.value):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Content must be submitted or under review to bypass consensus.",
+            detail="Content must be submitted or under review to bypass the panel.",
         )
 
-    # ── Check daily 1-hour window ──────────────────────────────
-    window = get_bypass_window_status()
-    if not window["is_active"]:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=(
-                f"Emergency bypass is locked. It is only accessible during the daily "
-                f"1-hour window ({window['start_time']} - {window['end_time']}). "
-                f"Time remaining until window opens: {window['time_remaining_seconds']} seconds."
-            ),
-        )
-
-    # Double-check confirmation phrase
+    # Confirmation phrase (cheap check, before locking).
     if not validate_bypass_confirmation(body.confirmation):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Confirmation text is incorrect. You must enter exactly 'CONFIRM'.",
         )
 
-    # Update content status to published
-    updated_row = await fetchrow(
-        """
-        UPDATE content_items
-        SET status = 'published', bypass_review = TRUE, bypassed_by = $1, bypass_reason = $2,
-            published_at = NOW(), updated_at = NOW()
-        WHERE id = $3
-        RETURNING *
-        """,
-        current_user.id,
-        body.reason,
-        content_id,
+    is_superadmin = current_user.role == UserRole.SUPERADMIN
+    daily_limit = (
+        settings.SUPERADMIN_BYPASS_MAX_PER_DAY if is_superadmin
+        else settings.BYPASS_MAX_PER_DAY
     )
+    actor_label = "superadmin" if is_superadmin else "operator"
 
-    # Set all pending decisions for this item to approved
-    await execute(
-        "UPDATE review_decisions SET decision = 'approved', reviewed_at = NOW(), comments = $1 WHERE content_id = $2 AND decision = 'pending'",
-        f"Bypassed by operator: {body.reason}",
-        content_id
-    )
+    # ── Atomic daily-limit + publish ───────────────────────────
+    # Serialize per-actor with a transaction advisory lock so concurrent bypass
+    # requests can't both pass the count check (TOCTOU race). Count on the
+    # immutable published_at — later edits move updated_at and would mis-count.
+    async with transaction() as conn:
+        await conn.execute(
+            "SELECT pg_advisory_xact_lock(hashtext($1))", f"bypass:{current_user.id}"
+        )
+        today_count = await conn.fetchval(
+            """
+            SELECT COUNT(*) FROM content_items
+            WHERE bypassed_by = $1 AND bypass_review = TRUE
+              AND published_at >= date_trunc('day', NOW())
+            """,
+            current_user.id,
+        ) or 0
+        if today_count >= daily_limit:
+            raise HTTPException(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                detail=f"Daily bypass limit reached ({daily_limit} per day). Try again tomorrow.",
+            )
+
+        # Guard the state transition in the same statement so a double-submit /
+        # concurrent bypass on the SAME item can't publish twice.
+        updated_row = await conn.fetchrow(
+            """
+            UPDATE content_items
+            SET status = 'published', bypass_review = TRUE, bypassed_by = $1, bypass_reason = $2,
+                published_at = NOW(), updated_at = NOW()
+            WHERE id = $3
+              AND status IN ('submitted', 'under_review', 'revision_requested')
+            RETURNING *
+            """,
+            current_user.id,
+            body.reason,
+            content_id,
+        )
+        if updated_row is None:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Content is no longer in a bypassable state.",
+            )
+
+        # Mark pending decisions as bypassed, recording who + why for reviewers.
+        await conn.execute(
+            "UPDATE review_decisions SET decision = 'approved', reviewed_at = NOW(), comments = $1 WHERE content_id = $2 AND decision = 'pending'",
+            f"Bypassed by {actor_label} ({current_user.full_name}): {body.reason}",
+            content_id,
+        )
 
     # Get superadmin and reviewer emails for alerts
     alert_recipients = await fetch(

@@ -8,7 +8,7 @@ from __future__ import annotations
 import asyncio
 import uuid
 from typing import AsyncGenerator
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import patch
 
 import pytest
 from fastapi import FastAPI
@@ -31,15 +31,11 @@ def event_loop():
 def test_app() -> FastAPI:
     """
     Create a test FastAPI app with mocked external dependencies.
-    Supabase and database connections are mocked — no real DB needed for unit tests.
+    The PostgreSQL (asyncpg) layer is mocked per-test — no real DB needed.
     """
     # Patch settings before app import
     with patch.dict("os.environ", {
         "SECRET_KEY": "test-secret-key-that-is-long-enough-for-testing-purposes",
-        "SUPABASE_URL": "https://test.supabase.co",
-        "SUPABASE_ANON_KEY": "test-anon-key",
-        "SUPABASE_SERVICE_ROLE_KEY": "test-service-key",
-        "SUPABASE_JWT_SECRET": "test-jwt-secret",
         "DATABASE_URL": "postgresql+asyncpg://test:test@localhost:5432/test",
         "APP_ENV": "development",
         "AI_ENABLED": "false",
@@ -125,35 +121,3 @@ def make_jwt_token(user_id: str, role: str) -> str:
     """Generate a real JWT token for testing."""
     from app.core.security import create_access_token  # noqa: PLC0415
     return create_access_token(subject=user_id, role=role)
-
-
-# ── Mock Supabase ─────────────────────────────────────────────────────────────
-
-class MockSupabaseTable:
-    """Chainable mock for Supabase table queries."""
-
-    def __init__(self, return_data=None, return_count=0):
-        self._data = return_data or []
-        self._count = return_count
-
-    def select(self, *args, **kwargs): return self
-    def insert(self, *args, **kwargs): return self
-    def update(self, *args, **kwargs): return self
-    def delete(self, *args, **kwargs): return self
-    def eq(self, *args, **kwargs): return self
-    def neq(self, *args, **kwargs): return self
-    def in_(self, *args, **kwargs): return self
-    def is_(self, *args, **kwargs): return self
-    def gte(self, *args, **kwargs): return self
-    def lte(self, *args, **kwargs): return self
-    def order(self, *args, **kwargs): return self
-    def range(self, *args, **kwargs): return self
-    def overlaps(self, *args, **kwargs): return self
-    def single(self): return self
-    def limit(self, *args, **kwargs): return self
-
-    async def execute(self):
-        result = MagicMock()
-        result.data = self._data
-        result.count = self._count
-        return result

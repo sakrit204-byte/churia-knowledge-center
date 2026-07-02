@@ -1,702 +1,166 @@
 'use client'
 
 import Link from 'next/link'
+import { usePathname } from 'next/navigation'
+import { useEffect, useState } from 'react'
+import { Search, User, LayoutDashboard, LogOut, Menu, X } from 'lucide-react'
 
-import {
-  useEffect,
-  useState,
-} from 'react'
-
-import {
-  ChevronDown,
-  Menu,
-  Search,
-  X,
-  User,
-  LayoutDashboard,
-  LogOut,
-} from 'lucide-react'
-
-import {
-  supabase,
-} from '../../lib/supabase'
-
+import { useAuth } from '../../context/AuthContext'
 import '../../styles/navbar.css'
 
 const NAV_ITEMS = [
-
-  {
-    label: 'Knowledge Base',
-    href: '/knowledge',
-  },
-
-  {
-    label: 'Research',
-    href: '/research',
-  },
-
-  {
-    label: 'Publications',
-    href: '/publications',
-  },
-
-  {
-    label: 'About',
-    href: '/about',
-  },
-
-  {
-    label: 'Contact',
-    href: '/contact',
-  },
+  { label: 'Home', href: '/' },
+  { label: 'Knowledge Base', href: '/knowledge' },
+  { label: 'Events', href: '/events' },
+  { label: 'Research', href: '/research' },
+  { label: 'Gateway', href: '/gateway' },
 ]
 
-interface UserData {
-
-  email?: string
-
-  role?: string
-
-  avatar_url?: string
-}
-
 export function Navbar() {
+  const { user, loading, signOut } = useAuth()
+  const pathname = usePathname()
 
-  // ─────────────────────────────────────
-  // STATES
-  // ─────────────────────────────────────
-
-  const [mobileOpen, setMobileOpen] =
-    useState(false)
-
-  const [profileOpen, setProfileOpen] =
-    useState(false)
-
-  // undefined = loading
-  // null = guest
-  // object = logged in
-  const [user, setUser] =
-    useState<
-      UserData |
-      null |
-      undefined
-    >(undefined)
-
-  // ─────────────────────────────────────
-  // SESSION SYNC
-  // ─────────────────────────────────────
+  const [now, setNow] = useState<Date | null>(null)
+  const [mobileOpen, setMobileOpen] = useState(false)
+  const [profileOpen, setProfileOpen] = useState(false)
 
   useEffect(() => {
-
-    getSession()
-
-    const {
-      data: listener,
-    } = supabase.auth.onAuthStateChange(
-
-      async (
-        event,
-        session
-      ) => {
-
-        // SIGNED OUT
-        if (
-          event ===
-          'SIGNED_OUT'
-        ) {
-
-          setUser(null)
-
-          return
-        }
-
-        // SIGNED IN / REFRESH
-        if (session) {
-
-          const role =
-
-            session.user.app_metadata
-              ?.user_role ||
-
-            'public'
-
-          setUser({
-
-            email:
-              session.user.email,
-
-            role,
-
-            avatar_url:
-              session.user.user_metadata
-                ?.avatar_url || '',
-          })
-
-          return
-        }
-
-        // FALLBACK
-        await getSession()
-      }
-    )
-
-    return () => {
-
-      listener.subscription.unsubscribe()
-    }
-
+    setNow(new Date())
+    const t = setInterval(() => setNow(new Date()), 1000)
+    return () => clearInterval(t)
   }, [])
 
-  // ─────────────────────────────────────
-  // GET SESSION
-  // ─────────────────────────────────────
-
-  const getSession = async () => {
-
-    try {
-
-      const {
-        data,
-        error,
-      } = await supabase.auth.getSession()
-
-      if (error) {
-
-        console.error(error)
-
-        setUser(null)
-
-        return
-      }
-
-      const session =
-        data.session
-
-      // NOT LOGGED IN
-      if (!session?.user) {
-
-        setUser(null)
-
-        return
-      }
-
-      // JWT ROLE
-      const role =
-
-        session.user.app_metadata
-          ?.user_role ||
-
-        'public'
-
-      setUser({
-
-        email:
-          session.user.email,
-
-        role,
-
-        avatar_url:
-          session.user.user_metadata
-            ?.avatar_url || '',
-      })
-
-    } catch (error) {
-
-      console.error(
-        'Session fetch failed:',
-        error
-      )
-
-      setUser(null)
-    }
-  }
-
-  // ─────────────────────────────────────
-  // LOGOUT
-  // ─────────────────────────────────────
-
-  const handleLogout = async () => {
-
-    try {
-
-      await supabase.auth.signOut({
-
-        scope: 'global',
-      })
-
-      setUser(null)
-
-      setProfileOpen(false)
-
-      window.location.href =
-        '/login'
-
-    } catch (error) {
-
-      console.error(
-        'Logout failed:',
-        error
-      )
-    }
-  }
-
-  // ─────────────────────────────────────
-  // DASHBOARD ROUTING
-  // ─────────────────────────────────────
-
-  const getDashboardRoute = () => {
-
-    if (!user) {
-
-      return '/login'
-    }
-
-    switch (user.role) {
-
+  const dashboardRoute = () => {
+    switch (user?.role) {
       case 'superadmin':
-
-        return '/dashboard/admin'
-
-      case 'reviewer':
-
-        return '/dashboard/reviewer'
-
       case 'operator':
-
-        return '/dashboard/operator'
-
-      case 'publisher':
-
-        return '/dashboard/publisher'
-
+        return '/dashboard/admin'
+      case 'reviewer':
+        return '/dashboard/reviewer'
       default:
-
         return '/dashboard'
     }
   }
+  const canDashboard = !!user && !['public', 'viewer'].includes(user.role)
+  const isActive = (href: string) => (href === '/' ? pathname === '/' : pathname.startsWith(href))
 
-  // ─────────────────────────────────────
-  // UI
-  // ─────────────────────────────────────
+  const handleLogout = async () => {
+    try { await signOut(); setProfileOpen(false); window.location.href = '/login' }
+    catch (e) { console.error('Logout failed:', e) }
+  }
 
   return (
+    <header className="govnav">
+      {/* ── Top blue banner ── */}
+      <div className="govnav-top">
+        <div className="govnav-inner">
+          <Link href="/" className="govnav-brand">
+            <span className="govnav-emblem">🇳🇵</span>
+            <span className="govnav-brand-text">
+              <span className="l1">नेपाल सरकार</span>
+              <span className="l2">वन तथा वातावरण मन्त्रालय</span>
+              <span className="l3">चुरिया ज्ञान केन्द्र · Churia Knowledge Center</span>
+              <span className="l4">Building a Resilient Churia Region · BRCRN</span>
+            </span>
+          </Link>
 
-    <>
-
-      {/* ───────────────── NAVBAR ───────────────── */}
-
-      <header className="gov-navbar">
-
-        {/* ───────────────── TOPBAR ───────────────── */}
-
-        <div className="gov-topbar">
-
-          <div className="container-custom gov-topbar-inner">
-
-            {/* LEFT */}
-
-            <div className="gov-brand">
-
-              <div className="gov-emblem">
-
-                <span className="text-3xl">
-                  🇳🇵
-                </span>
-
-              </div>
-
-              <div>
-
-                <p className="gov-overline">
-                  नेपाल सरकार
-                </p>
-
-                <h1 className="gov-title">
-                  Churia Knowledge Center
-                </h1>
-
-                <p className="gov-subtitle">
-                  Ministry of Forests and Environment
-                </p>
-
-              </div>
-
-            </div>
-
-            {/* CENTER */}
-
-            <div className="gov-center-info">
-
-              <p className="gov-center-label">
-                Important Notice
-              </p>
-
-              <div className="gov-center-divider" />
-
-              <p className="gov-center-text">
-
-                Churia Climate Research &
-                Knowledge Repository
-
-              </p>
-
-            </div>
-
-            {/* RIGHT */}
-
-            <div className="gov-right-panel">
-
-              <p className="gov-right-top">
-                Government Research Portal
-              </p>
-
-              <p className="gov-right-title">
-                Nepal · BRCRN
-              </p>
-
-              <p className="gov-right-bottom">
-                Watershed • Climate • Biodiversity
-              </p>
-
-            </div>
-
+          <div className="govnav-notice">
+            <span className="govnav-notice-label">महत्त्वपूर्ण सूचना</span>
+            <span className="govnav-notice-sep" />
+            <span className="govnav-notice-text">
+              Chure Climate Research &amp; Knowledge Repository — Watershed · Climate · Biodiversity
+            </span>
           </div>
 
-        </div>
-
-        {/* ───────────────── MAIN NAV ───────────────── */}
-
-        <div className="gov-mainnav">
-
-          <div className="container-custom gov-mainnav-inner">
-
-            {/* LEFT NAV */}
-
-            <nav className="gov-navlinks hidden lg:flex">
-
-              {NAV_ITEMS.map((item) => (
-
-                <Link
-                  key={item.label}
-                  href={item.href}
-                  className="gov-navlink"
-                >
-
-                  <span>
-                    {item.label}
-                  </span>
-
-                  <ChevronDown size={15} />
-
-                </Link>
-
-              ))}
-
-            </nav>
-
-            {/* RIGHT SIDE */}
-
-            <div className="gov-nav-right">
-
-              {/* SEARCH */}
-
-              <div className="hidden lg:flex items-center">
-
-                <div className="gov-search">
-
-                  <Search
-                    size={18}
-                    className="text-slate-400 shrink-0"
-                  />
-
-                  <input
-                    type="text"
-                    placeholder="Search climate papers, GIS, biodiversity, river systems..."
-                  />
-
-                </div>
-
+          <div className="govnav-date">
+            <span className="govnav-flag">🇳🇵</span>
+            <div>
+              <div className="govnav-date-l1">Government Research Portal</div>
+              <div className="govnav-date-l2">
+                {now ? now.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }) : ''}
+                {now ? ' · ' + now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }) : ''}
               </div>
+            </div>
+          </div>
+        </div>
+      </div>
 
-              {/* PROFILE */}
+      {/* ── White nav bar ── */}
+      <div className="govnav-main">
+        <div className="govnav-inner">
+          <nav className="govnav-links">
+            {NAV_ITEMS.map((it) => (
+              <Link key={it.href} href={it.href} className={`govnav-link ${isActive(it.href) ? 'active' : ''}`}>
+                {it.label}
+              </Link>
+            ))}
+          </nav>
 
-              <div
-                className="gov-profile-wrapper hidden lg:flex"
-                onMouseEnter={() =>
-                  setProfileOpen(true)
-                }
-                onMouseLeave={() =>
-                  setProfileOpen(false)
-                }
-              >
+          <div className="govnav-right">
+            <div className="govnav-search">
+              <Search size={16} color="#8a97ad" />
+              <input placeholder="Search publications…" />
+            </div>
 
-                <button
-                  type="button"
-                  className="gov-profile-btn"
-                >
+            {canDashboard && (
+              <Link href={dashboardRoute()} className="govnav-dash">
+                <LayoutDashboard size={15} /> Dashboard
+              </Link>
+            )}
 
-                  {user?.avatar_url ? (
+            <button className="govnav-lang">ENG</button>
 
-                    <img
-                      src={user.avatar_url}
-                      alt="Profile"
-                      className="gov-profile-avatar"
-                    />
-
-                  ) : (
-
-                    <User size={18} />
-
-                  )}
-
+            {loading ? (
+              <div className="govnav-avatar"><User size={18} /></div>
+            ) : user ? (
+              <div className="govnav-profile">
+                <button className="govnav-avatar" onClick={() => setProfileOpen((o) => !o)}>
+                  <User size={18} />
                 </button>
-
                 {profileOpen && (
-
-                  <div className="gov-profile-dropdown">
-
-                    {/* LOADING */}
-
-                    {user === undefined ? (
-
-                      <div className="gov-profile-info">
-
-                        <p className="gov-profile-email">
-                          Loading...
-                        </p>
-
-                      </div>
-
-                    ) : user ? (
-
-                      <>
-                        {/* USER INFO */}
-
-                        <div className="gov-profile-info">
-
-                          <p className="gov-profile-email">
-
-                            {user.email}
-
-                          </p>
-
-                          <p className="gov-profile-role">
-
-                            {user.role}
-
-                          </p>
-
-                        </div>
-
-                        {/* DASHBOARD */}
-
-                        <Link
-                          href={
-                            getDashboardRoute()
-                          }
-                          className="gov-profile-item"
-                        >
-
-                          <LayoutDashboard size={16} />
-
-                          <span>
-                            Dashboard
-                          </span>
-
-                        </Link>
-
-                        {/* LOGOUT */}
-
-                        <button
-                          type="button"
-                          onClick={handleLogout}
-                          className="gov-profile-item logout"
-                        >
-
-                          <LogOut size={16} />
-
-                          <span>
-                            Logout
-                          </span>
-
-                        </button>
-
-                      </>
-
-                    ) : (
-
-                      <>
-                        {/* GUEST */}
-
-                        <div className="gov-profile-info">
-
-                          <p className="gov-profile-email">
-
-                            Welcome Guest
-
-                          </p>
-
-                          <p className="gov-profile-role">
-
-                            Login required for
-                            uploads, dashboards,
-                            bookmarking and publishing
-
-                          </p>
-
-                        </div>
-
-                        {/* LOGIN */}
-
-                        <Link
-                          href="/login"
-                          className="gov-profile-item"
-                        >
-
-                          <User size={16} />
-
-                          <span>
-                            Login
-
-                          </span>
-
-                        </Link>
-
-                      </>
-
+                  <div className="govnav-dropdown">
+                    <div className="govnav-dd-head">
+                      <div className="govnav-dd-email">{user.email}</div>
+                      <span className="govnav-dd-role">{user.role}</span>
+                    </div>
+                    {canDashboard && (
+                      <Link href={dashboardRoute()} className="govnav-dd-item" onClick={() => setProfileOpen(false)}>
+                        <LayoutDashboard size={16} /> Dashboard
+                      </Link>
                     )}
-
-                  </div>
-
-                )}
-
-              </div>
-
-              {/* MOBILE MENU BUTTON */}
-
-              <button
-                type="button"
-                onClick={() =>
-                  setMobileOpen(!mobileOpen)
-                }
-                className="gov-mobile-toggle lg:hidden"
-              >
-
-                {mobileOpen ? (
-
-                  <X size={24} />
-
-                ) : (
-
-                  <Menu size={24} />
-
-                )}
-
-              </button>
-
-            </div>
-
-          </div>
-
-        </div>
-
-      </header>
-
-      {/* ───────────────── MOBILE MENU ───────────────── */}
-
-      {mobileOpen && (
-
-        <div className="gov-mobile-menu lg:hidden">
-
-          <div className="container-custom gov-mobile-menu-inner">
-
-            <div className="space-y-2">
-
-              {/* NAV LINKS */}
-
-              {NAV_ITEMS.map((item) => (
-
-                <Link
-                  key={item.label}
-                  href={item.href}
-                  className="gov-mobile-link"
-                  onClick={() =>
-                    setMobileOpen(false)
-                  }
-                >
-
-                  <span>
-                    {item.label}
-                  </span>
-
-                  <ChevronDown size={18} />
-
-                </Link>
-
-              ))}
-
-              {/* AUTH SECTION */}
-
-              <div className="pt-4 border-t border-white/10 mt-4">
-
-                {user ? (
-
-                  <>
-                    {/* DASHBOARD */}
-
-                    <Link
-                      href={
-                        getDashboardRoute()
-                      }
-                      className="gov-mobile-link"
-                    >
-
-                      <LayoutDashboard size={18} />
-
-                      Dashboard
-
-                    </Link>
-
-                    {/* LOGOUT */}
-
-                    <button
-                      onClick={handleLogout}
-                      className="gov-mobile-link w-full text-left"
-                    >
-
-                      <LogOut size={18} />
-
-                      Logout
-
+                    <button className="govnav-dd-item danger" onClick={handleLogout}>
+                      <LogOut size={16} /> Logout
                     </button>
-
-                  </>
-
-                ) : (
-
-                  <Link
-                    href="/login"
-                    className="gov-mobile-link"
-                  >
-
-                    <User size={18} />
-
-                    Login
-
-                  </Link>
-
+                  </div>
                 )}
-
               </div>
+            ) : (
+              <Link href="/login" className="govnav-btn-login"><User size={15} /> Sign in</Link>
+            )}
 
-            </div>
-
+            <button className="govnav-burger" onClick={() => setMobileOpen((o) => !o)}>
+              {mobileOpen ? <X size={20} /> : <Menu size={20} />}
+            </button>
           </div>
-
         </div>
+      </div>
 
-      )}
-
-    </>
+      {/* Mobile */}
+      <div className={`govnav-mobile ${mobileOpen ? 'open' : ''}`}>
+        {NAV_ITEMS.map((it) => (
+          <Link key={it.href} href={it.href} className={`govnav-link ${isActive(it.href) ? 'active' : ''}`} onClick={() => setMobileOpen(false)}>
+            {it.label}
+          </Link>
+        ))}
+        {user ? (
+          <>
+            {canDashboard && <Link href={dashboardRoute()} className="govnav-dash" style={{ marginTop: 8 }} onClick={() => setMobileOpen(false)}><LayoutDashboard size={15} /> Dashboard</Link>}
+            <button className="govnav-btn-login" style={{ marginTop: 8, background: 'var(--gov-red)' }} onClick={handleLogout}><LogOut size={15} /> Logout</button>
+          </>
+        ) : (
+          <Link href="/login" className="govnav-btn-login" style={{ marginTop: 8 }} onClick={() => setMobileOpen(false)}><User size={15} /> Sign in</Link>
+        )}
+      </div>
+    </header>
   )
 }

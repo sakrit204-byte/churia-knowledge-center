@@ -19,6 +19,18 @@ const IMAGE_EXTENSIONS = [
   'jpg', 'jpeg', 'png', 'gif', 'webp', 'svg', 'avif', 'tiff', 'bmp',
 ]
 
+// Only render PDFs we serve ourselves (the /storage mount). Downloading and
+// rendering a full EXTERNAL cross-origin PDF per card would be very slow (and
+// usually CORS-blocked), so those fall back to a lightweight placeholder.
+function isOwnStorage(src: string): boolean {
+  if (src.startsWith('/storage/')) return true
+  try {
+    return new URL(src, window.location.origin).pathname.startsWith('/storage/')
+  } catch {
+    return false
+  }
+}
+
 function detectFileType(src: string | null): 'pdf' | 'image' | 'none' {
   if (!src) return 'none'
 
@@ -26,11 +38,13 @@ function detectFileType(src: string | null): 'pdf' | 'image' | 'none' {
   const clean = src.split('?')[0].split('#')[0]
   const ext = clean.split('.').pop()?.toLowerCase() ?? ''
 
-  if (ext === 'pdf') return 'pdf'
+  if (ext === 'pdf') return isOwnStorage(src) ? 'pdf' : 'none'
   if (IMAGE_EXTENSIONS.includes(ext)) return 'image'
 
   // Fallback: try to guess from content-type hints in the URL path
-  if (src.includes('/pdf/') || src.includes('type=pdf')) return 'pdf'
+  if (src.includes('/pdf/') || src.includes('type=pdf')) {
+    return isOwnStorage(src) ? 'pdf' : 'none'
+  }
   if (src.includes('/image/') || src.includes('type=image')) return 'image'
 
   return 'none'

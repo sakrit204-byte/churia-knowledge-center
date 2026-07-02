@@ -109,14 +109,20 @@ celery_app.conf.update(
 
     beat_schedule={
 
-        # Daily BRCRN sync
-        "daily-brcrn-sync": {
+        # Lightweight incremental discovery — checks the source entry pages for
+        # NEW/updated PDFs every N seconds (default 30). Does NOT reprocess
+        # existing files; only the delta is classified/imported.
+        "discovery-incremental": {
+            "task": "app.worker.tasks.run_discovery_task",
+            "schedule": float(settings.DISCOVERY_INTERVAL_SECONDS),
+            "kwargs": {"full": False},
+        },
 
-            "task":
-            "app.worker.tasks.run_brcrn_import_task",
-
-            "schedule":
-            crontab(hour=2, minute=0),
+        # Daily deep crawl of all sources (bounded, Selenium-rendered).
+        "discovery-full-daily": {
+            "task": "app.worker.tasks.run_discovery_task",
+            "schedule": crontab(hour=2, minute=0),
+            "kwargs": {"full": True},
         },
     },
 )
@@ -281,7 +287,9 @@ def run_brcrn_import_task(self):
 
         from app.services.imports.run_importer import run
 
-        run()
+        # run() is an async coroutine — it must be driven to completion,
+        # otherwise the import silently does nothing.
+        run_async(run())
 
         logger.info(
             "BRCRN import completed"
@@ -293,6 +301,73 @@ def run_brcrn_import_task(self):
             f"BRCRN import failed: {exc}"
         )
 
+        raise self.retry(exc=exc)
+
+# ─────────────────────────────────────────────
+# MULTI-SITE DISCOVERY TASK
+# ─────────────────────────────────────────────
+
+@celery_app.task(
+    name="app.worker.tasks.run_discovery_task",
+
+    bind=True,
+
+    max_retries=0,
+
+    queue="imports",
+)
+def run_discovery_task(self, full: bool = False):
+    """
+    Discover PDFs across all configured sources and ingest only NEW files.
+    Scheduled every 30s (incremental) and daily (full); also run at startup.
+    """
+
+    logger.info(f"Starting discovery run (full={full})")
+
+    try:
+        from app.services.imports.run_importer import run_discovery
+
+        run_async(run_discovery(full))
+
+        logger.info(f"Discovery run completed (full={full})")
+
+    except Exception as exc:
+        logger.error(f"Discovery run failed (full={full}): {exc}")
+
+
+# ─────────────────────────────────────────────
+# EXTERNAL API SOURCE INGEST TASK
+# ─────────────────────────────────────────────
+
+@celery_app.task(
+    name="app.worker.tasks.run_import_source_task",
+
+    bind=True,
+
+    max_retries=1,
+
+    default_retry_delay=120,
+
+    queue="imports",
+)
+def run_import_source_task(self, source_id: str):
+    """
+    Ingest a single superadmin-registered external source (generic URL/API):
+    fetch it, extract all PDF links, relevance-gate + classify, and reference
+    the Chure-related ones. Updates the source's run status in the database.
+    """
+
+    logger.info(f"Starting import source run: {source_id}")
+
+    try:
+        from app.services.imports.run_importer import run_source
+
+        run_async(run_source(source_id))
+
+        logger.info(f"Import source run completed: {source_id}")
+
+    except Exception as exc:
+        logger.error(f"Import source run failed ({source_id}): {exc}")
         raise self.retry(exc=exc)
 
 # ─────────────────────────────────────────────

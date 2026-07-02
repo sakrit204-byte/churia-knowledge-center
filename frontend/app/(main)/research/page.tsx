@@ -230,37 +230,37 @@ export default function ResearchPage() {
 
   return (
     <ProtectedRoute>
-      <main className="min-h-screen bg-[#050a07] text-gray-100 font-sans p-6 md:p-12 relative overflow-hidden">
+      <main className="min-h-screen bg-[#f5f7fb] text-[#17376b] font-sans p-6 md:p-12 relative overflow-hidden">
         <Toaster position="top-right" />
         
         {/* Decorative Grid overlay */}
-        <div className="absolute inset-0 bg-[linear-gradient(to_right,#08160f_1px,transparent_1px),linear-gradient(to_bottom,#08160f_1px,transparent_1px)] bg-[size:4rem_4rem] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_0%,#000_70%,transparent_100%)] opacity-30 pointer-events-none" />
+        <div className="absolute inset-0 bg-[linear-gradient(to_right,#dbe4f0_1px,transparent_1px),linear-gradient(to_bottom,#dbe4f0_1px,transparent_1px)] bg-[size:4rem_4rem] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_0%,#000_70%,transparent_100%)] opacity-30 pointer-events-none" />
         
         {/* Header */}
-        <header className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-12 relative z-10 border-b border-[#0f281b] pb-6">
+        <header className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-12 relative z-10 border-b border-[#e2e8f2] pb-6">
           <div>
             <div className="flex items-center gap-2 text-[#10b981] text-sm font-semibold tracking-wider uppercase mb-1">
               <GraduationCap size={16} />
               Researcher Portal
             </div>
-            <h1 className="text-4xl md:text-5xl font-bold tracking-tight text-white">
+            <h1 className="text-4xl md:text-5xl font-bold tracking-tight text-[#10233f]">
               My <span className="text-[#3b82f6]">Submissions</span>
             </h1>
           </div>
 
-          <div className="flex bg-[#030705] border border-[#0f281b] rounded-xl p-1 relative z-10">
+          <div className="flex bg-[#eef2f7] border border-[#e2e8f2] rounded-xl p-1 relative z-10">
             <button
               onClick={() => {
                 setActiveTab('list')
                 setEditingId(null)
               }}
-              className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs font-semibold tracking-wider uppercase transition-all ${activeTab === 'list' ? 'bg-[#10b981] text-white shadow-md' : 'text-gray-400 hover:text-white'}`}
+              className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs font-semibold tracking-wider uppercase transition-all ${activeTab === 'list' ? 'bg-[#10b981] text-white shadow-md' : 'text-[#64748b] hover:text-[#10233f]'}`}
             >
               <FileText size={14} /> Submissions
             </button>
             <button
               onClick={() => setActiveTab('submit')}
-              className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs font-semibold tracking-wider uppercase transition-all ${activeTab === 'submit' ? 'bg-[#10b981] text-white shadow-md' : 'text-gray-400 hover:text-white'}`}
+              className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs font-semibold tracking-wider uppercase transition-all ${activeTab === 'submit' ? 'bg-[#10b981] text-white shadow-md' : 'text-[#64748b] hover:text-[#10233f]'}`}
             >
               <Plus size={14} /> {editingId ? 'Edit Draft' : 'New Upload'}
             </button>
@@ -270,42 +270,42 @@ export default function ResearchPage() {
         {/* Tab 1: Submit Form */}
         {activeTab === 'submit' && (
           <div className="max-w-3xl mx-auto relative z-10">
-            <form onSubmit={handleFormSubmit} className="bg-[#07100b] border border-[#102c1c] rounded-2xl p-6 md:p-8 shadow-xl space-y-6">
-              <h2 className="text-xl font-bold text-white flex items-center gap-2 border-b border-[#0f281b] pb-4">
+            <form onSubmit={handleFormSubmit} className="bg-white border border-[#e2e8f2] rounded-2xl p-6 md:p-8 shadow-xl space-y-6">
+              <h2 className="text-xl font-bold text-[#10233f] flex items-center gap-2 border-b border-[#e2e8f2] pb-4">
                 <FileText className="text-[#10b981]" /> {editingId ? 'Edit Draft Details' : 'Submit New Publication'}
               </h2>
 
               <div className="space-y-4">
                 <div>
-                  <label className="block text-xs font-semibold text-gray-400 mb-1">Title *</label>
+                  <label className="block text-xs font-semibold text-[#64748b] mb-1">Title *</label>
                   <input
                     type="text"
                     required
                     value={form.title}
                     onChange={e => setForm(prev => ({ ...prev, title: e.target.value }))}
                     placeholder="Enter full title of publication..."
-                    className="w-full bg-[#030604] border border-[#0f281b] rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:border-[#10b981]"
+                    className="w-full bg-[#f8fafc] border border-[#e2e8f2] rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:border-[#10b981]"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-gray-400 mb-1">Abstract / Description</label>
+                  <label className="block text-xs font-semibold text-[#64748b] mb-1">Abstract / Description</label>
                   <textarea
                     rows={6}
                     value={form.abstract}
                     onChange={e => setForm(prev => ({ ...prev, abstract: e.target.value }))}
                     placeholder="Provide a detailed abstract or content summary..."
-                    className="w-full bg-[#030604] border border-[#0f281b] rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:border-[#10b981]"
+                    className="w-full bg-[#f8fafc] border border-[#e2e8f2] rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:border-[#10b981]"
                   />
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div>
-                    <label className="block text-xs font-semibold text-gray-400 mb-1">Content Type</label>
+                    <label className="block text-xs font-semibold text-[#64748b] mb-1">Content Type</label>
                     <select
                       value={form.content_type}
                       onChange={e => setForm(prev => ({ ...prev, content_type: e.target.value }))}
-                      className="w-full bg-[#030604] border border-[#0f281b] rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:border-[#10b981]"
+                      className="w-full bg-[#f8fafc] border border-[#e2e8f2] rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:border-[#10b981]"
                     >
                       <option value="research_paper">Research Paper</option>
                       <option value="journal">Journal</option>
@@ -314,11 +314,11 @@ export default function ResearchPage() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-gray-400 mb-1">Language</label>
+                    <label className="block text-xs font-semibold text-[#64748b] mb-1">Language</label>
                     <select
                       value={form.language}
                       onChange={e => setForm(prev => ({ ...prev, language: e.target.value }))}
-                      className="w-full bg-[#030604] border border-[#0f281b] rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:border-[#10b981]"
+                      className="w-full bg-[#f8fafc] border border-[#e2e8f2] rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:border-[#10b981]"
                     >
                       <option value="en">English</option>
                       <option value="ne">Nepali</option>
@@ -327,32 +327,32 @@ export default function ResearchPage() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-gray-400 mb-1">Publication Year</label>
+                    <label className="block text-xs font-semibold text-[#64748b] mb-1">Publication Year</label>
                     <input
                       type="number"
                       value={form.publication_year}
                       onChange={e => setForm(prev => ({ ...prev, publication_year: e.target.value }))}
                       placeholder="2026"
-                      className="w-full bg-[#030604] border border-[#0f281b] rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:border-[#10b981]"
+                      className="w-full bg-[#f8fafc] border border-[#e2e8f2] rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:border-[#10b981]"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-gray-400 mb-1">Tags (comma separated)</label>
+                  <label className="block text-xs font-semibold text-[#64748b] mb-1">Tags (comma separated)</label>
                   <input
                     type="text"
                     value={form.tags}
                     onChange={e => setForm(prev => ({ ...prev, tags: e.target.value }))}
                     placeholder="e.g. climate-change, churia-watershed, soil-conservation"
-                    className="w-full bg-[#030604] border border-[#0f281b] rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:border-[#10b981]"
+                    className="w-full bg-[#f8fafc] border border-[#e2e8f2] rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:border-[#10b981]"
                   />
                 </div>
 
                 {/* File Dropzone */}
                 <div>
-                  <label className="block text-xs font-semibold text-gray-400 mb-1.5">Attach PDF / Document *</label>
-                  <div className="border border-dashed border-[#0f281b] hover:border-[#10b981] bg-[#030604] rounded-xl p-8 text-center cursor-pointer transition-colors relative">
+                  <label className="block text-xs font-semibold text-[#64748b] mb-1.5">Attach PDF / Document *</label>
+                  <div className="border border-dashed border-[#e2e8f2] hover:border-[#10b981] bg-[#f8fafc] rounded-xl p-8 text-center cursor-pointer transition-colors relative">
                     <input
                       type="file"
                       accept=".pdf,.docx"
@@ -361,15 +361,15 @@ export default function ResearchPage() {
                       disabled={uploading}
                     />
                     <div className="flex flex-col items-center justify-center">
-                      <UploadCloud size={32} className="text-gray-500 mb-2" />
+                      <UploadCloud size={32} className="text-[#8494ac] mb-2" />
                       {file ? (
                         <p className="text-xs text-[#10b981] font-semibold">Ready to upload: {file.name}</p>
                       ) : uploadedPath ? (
-                        <p className="text-xs text-blue-400 font-semibold">Existing file: {originalFilename || uploadedPath.split('/').pop()}</p>
+                        <p className="text-xs text-blue-700 font-semibold">Existing file: {originalFilename || uploadedPath.split('/').pop()}</p>
                       ) : (
                         <>
-                          <p className="text-xs text-gray-300">Click to choose a file or drag & drop document here</p>
-                          <p className="text-[10px] text-gray-500 mt-1">PDF or DOCX accepted. Maximum size: 50MB.</p>
+                          <p className="text-xs text-[#45566f]">Click to choose a file or drag & drop document here</p>
+                          <p className="text-[10px] text-[#8494ac] mt-1">PDF or DOCX accepted. Maximum size: 50MB.</p>
                         </>
                       )}
                     </div>
@@ -377,21 +377,21 @@ export default function ResearchPage() {
                 </div>
               </div>
 
-              <div className="flex justify-end gap-3 border-t border-[#0f281b] pt-4">
+              <div className="flex justify-end gap-3 border-t border-[#e2e8f2] pt-4">
                 <button
                   type="button"
                   onClick={() => {
                     setActiveTab('list')
                     setEditingId(null)
                   }}
-                  className="px-6 py-2.5 bg-gray-900 hover:bg-gray-800 text-gray-300 font-semibold rounded-xl text-xs uppercase"
+                  className="px-6 py-2.5 bg-gray-900 hover:bg-gray-800 text-[#45566f] font-semibold rounded-xl text-xs uppercase"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submitting || uploading}
-                  className="px-6 py-2.5 bg-[#10b981] hover:bg-[#0c9063] disabled:bg-emerald-950/20 disabled:text-gray-500 disabled:cursor-not-allowed text-white font-bold rounded-xl text-xs uppercase tracking-wider flex items-center gap-1.5"
+                  className="px-6 py-2.5 bg-[#10b981] hover:bg-[#0c9063] disabled:bg-emerald-50/20 disabled:text-[#8494ac] disabled:cursor-not-allowed text-[#10233f] font-bold rounded-xl text-xs uppercase tracking-wider flex items-center gap-1.5"
                 >
                   <Send size={14} />
                   {submitting ? 'Processing...' : editingId ? 'Update Draft' : 'Upload & Submit'}
@@ -405,10 +405,10 @@ export default function ResearchPage() {
         {activeTab === 'list' && (
           <div className="space-y-6 relative z-10">
             <div className="flex items-center justify-between">
-              <h2 className="text-xl font-semibold text-white">My Publication Log</h2>
+              <h2 className="text-xl font-semibold text-[#10233f]">My Publication Log</h2>
               <button 
                 onClick={fetchSubmissions}
-                className="p-2 hover:bg-[#0c1a11] rounded-lg border border-[#173822] transition-colors"
+                className="p-2 hover:bg-white rounded-lg border border-[#173822] transition-colors"
                 title="Refresh submissions"
               >
                 <RefreshCw size={16} className="text-[#10b981]" />
@@ -416,21 +416,21 @@ export default function ResearchPage() {
             </div>
 
             {loading ? (
-              <div className="flex justify-center items-center h-48 bg-[#070e0b] rounded-2xl border border-[#0e2417]">
+              <div className="flex justify-center items-center h-48 bg-[#f8fafc] rounded-2xl border border-[#e2e8f2]">
                 <div className="animate-spin rounded-full h-7 w-7 border-t border-[#10b981]" />
               </div>
             ) : submissions.length === 0 ? (
-              <div className="flex flex-col items-center justify-center p-12 h-64 text-center bg-[#070e0b] rounded-2xl border border-[#0e2417]">
-                <FileText size={44} className="text-gray-600 mb-3" />
-                <p className="text-gray-400 font-medium">You haven't uploaded any publications yet.</p>
-                <p className="text-xs text-gray-500 mt-1">Submit your first research paper or brochure using the tab in the top right.</p>
+              <div className="flex flex-col items-center justify-center p-12 h-64 text-center bg-[#f8fafc] rounded-2xl border border-[#e2e8f2]">
+                <FileText size={44} className="text-[#45566f] mb-3" />
+                <p className="text-[#64748b] font-medium">You haven't uploaded any publications yet.</p>
+                <p className="text-xs text-[#8494ac] mt-1">Submit your first research paper or brochure using the tab in the top right.</p>
               </div>
             ) : (
-              <div className="bg-[#050b08] border border-[#0e2417] rounded-2xl p-6 overflow-hidden">
+              <div className="bg-white border border-[#e2e8f2] rounded-2xl p-6 overflow-hidden">
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs border-collapse">
                     <thead>
-                      <tr className="border-b border-[#0e2417] text-gray-400 font-bold uppercase tracking-widest bg-[#030604]">
+                      <tr className="border-b border-[#e2e8f2] text-[#64748b] font-bold uppercase tracking-widest bg-[#f8fafc]">
                         <th className="p-4">Title / Type</th>
                         <th className="p-4">Created At</th>
                         <th className="p-4">Document</th>
@@ -440,14 +440,14 @@ export default function ResearchPage() {
                     </thead>
                     <tbody className="divide-y divide-[#0e2417]">
                       {submissions.map(item => (
-                        <tr key={item.id} className="hover:bg-[#07100b] transition-colors">
-                          <td className="p-4 font-semibold text-white">
+                        <tr key={item.id} className="hover:bg-white transition-colors">
+                          <td className="p-4 font-semibold text-[#10233f]">
                             <div>{item.title}</div>
-                            <div className="text-[10px] text-gray-400 font-normal mt-0.5 capitalize">
+                            <div className="text-[10px] text-[#64748b] font-normal mt-0.5 capitalize">
                               {item.content_type.replace('_', ' ')} · {item.publication_year || 'N/A'}
                             </div>
                           </td>
-                          <td className="p-4 text-gray-400 font-mono">
+                          <td className="p-4 text-[#64748b] font-mono">
                             {new Date(item.created_at).toLocaleDateString()}
                           </td>
                           <td className="p-4">
@@ -456,7 +456,7 @@ export default function ResearchPage() {
                                 href={`${API_URL}${item.file_path}`}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="text-blue-400 hover:text-blue-300 font-semibold underline flex items-center gap-1"
+                                className="text-blue-700 hover:text-blue-700 font-semibold underline flex items-center gap-1"
                               >
                                 <FileText size={13} /> View PDF
                               </a>
@@ -466,11 +466,11 @@ export default function ResearchPage() {
                           </td>
                           <td className="p-4">
                             <span className={`px-2 py-0.5 rounded-full text-[9px] font-bold uppercase ${
-                              item.status === 'published' ? 'bg-[#0f2d1e] text-[#10b981] border border-[#10b981]/30' :
-                              item.status === 'rejected' ? 'bg-red-950/20 text-red-500 border border-red-500/20' :
-                              item.status === 'revision_requested' ? 'bg-amber-950/20 text-amber-500 border border-amber-500/20' :
-                              item.status === 'draft' ? 'bg-gray-800 text-gray-400 border border-gray-700' :
-                              'bg-blue-950/20 text-blue-400 border border-blue-400/20'
+                              item.status === 'published' ? 'bg-emerald-50 text-[#10b981] border border-[#10b981]/30' :
+                              item.status === 'rejected' ? 'bg-red-50/20 text-red-500 border border-red-500/20' :
+                              item.status === 'revision_requested' ? 'bg-amber-50/20 text-amber-500 border border-amber-500/20' :
+                              item.status === 'draft' ? 'bg-gray-800 text-[#64748b] border border-gray-700' :
+                              'bg-blue-50/20 text-blue-700 border border-blue-400/20'
                             }`}>
                               {item.status.replace('_', ' ')}
                             </span>
@@ -501,7 +501,7 @@ export default function ResearchPage() {
                               {(item.status === 'revision_requested' || item.status === 'rejected' || item.status === 'under_review' || item.status === 'published') && (
                                 <button
                                   onClick={() => fetchComments(item)}
-                                  className="bg-[#0f2418] hover:bg-[#153422] border border-[#1b3d28] text-gray-300 p-1.5 rounded-lg transition-colors flex items-center gap-1 text-[10px] font-semibold"
+                                  className="bg-emerald-50 hover:bg-[#153422] border border-[#1b3d28] text-[#45566f] p-1.5 rounded-lg transition-colors flex items-center gap-1 text-[10px] font-semibold"
                                   title="View reviewer comments"
                                 >
                                   <Eye size={12} /> Feedback
@@ -522,19 +522,19 @@ export default function ResearchPage() {
         {/* Review Comments / Feedback Dialog */}
         {commentsItem && (
           <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200">
-            <div className="bg-[#07100b] border border-[#102c1c] rounded-2xl max-w-lg w-full p-6 shadow-2xl relative">
+            <div className="bg-white border border-[#e2e8f2] rounded-2xl max-w-lg w-full p-6 shadow-2xl relative">
               <button 
                 onClick={() => {
                   setCommentsItem(null)
                   setCommentsList([])
                 }}
-                className="absolute top-4 right-4 text-gray-400 hover:text-white"
+                className="absolute top-4 right-4 text-[#64748b] hover:text-[#10233f]"
               >
                 <X size={18} />
               </button>
 
-              <h3 className="text-lg font-bold text-white mb-1">Review Feedback</h3>
-              <p className="text-xs text-gray-400 truncate mb-4">{commentsItem.title}</p>
+              <h3 className="text-lg font-bold text-[#10233f] mb-1">Review Feedback</h3>
+              <p className="text-xs text-[#64748b] truncate mb-4">{commentsItem.title}</p>
 
               <div className="space-y-4 max-h-[300px] overflow-y-auto pr-1">
                 {loadingComments ? (
@@ -542,23 +542,23 @@ export default function ResearchPage() {
                     <div className="animate-spin rounded-full h-5 w-5 border-t border-[#10b981]" />
                   </div>
                 ) : commentsList.length === 0 ? (
-                  <div className="text-center p-6 text-gray-500 text-xs">No feedback submitted yet. Status is {commentsItem.status.replace('_', ' ')}.</div>
+                  <div className="text-center p-6 text-[#8494ac] text-xs">No feedback submitted yet. Status is {commentsItem.status.replace('_', ' ')}.</div>
                 ) : (
                   commentsList.map((c, i) => (
-                    <div key={i} className="bg-[#030604] border border-[#0f281b] rounded-xl p-4 space-y-2">
+                    <div key={i} className="bg-[#f8fafc] border border-[#e2e8f2] rounded-xl p-4 space-y-2">
                       <div className="flex justify-between items-center">
                         <span className={`px-2 py-0.5 rounded text-[9px] font-bold uppercase ${
-                          c.decision === 'approved' ? 'bg-[#0f2d1e] text-[#10b981] border border-[#10b981]/20' :
-                          c.decision === 'rejected' ? 'bg-red-950/20 text-red-500 border border-red-500/20' :
-                          'bg-amber-950/20 text-amber-500 border border-amber-500/20'
+                          c.decision === 'approved' ? 'bg-emerald-50 text-[#10b981] border border-[#10b981]/20' :
+                          c.decision === 'rejected' ? 'bg-red-50/20 text-red-500 border border-red-500/20' :
+                          'bg-amber-50/20 text-amber-500 border border-amber-500/20'
                         }`}>
                           {c.decision.replace('_', ' ')}
                         </span>
-                        <span className="text-[10px] text-gray-500 font-mono">
+                        <span className="text-[10px] text-[#8494ac] font-mono">
                           {new Date(c.reviewed_at).toLocaleDateString()}
                         </span>
                       </div>
-                      <p className="text-xs text-gray-300 leading-relaxed italic bg-[#06110a] p-2.5 rounded-lg border border-[#0b2014]">
+                      <p className="text-xs text-[#45566f] leading-relaxed italic bg-[#f8fafc] p-2.5 rounded-lg border border-[#e2e8f2]">
                         "{c.comments || 'No comments left.'}"
                       </p>
                     </div>

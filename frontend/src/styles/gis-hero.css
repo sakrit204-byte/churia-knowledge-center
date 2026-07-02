@@ -1,0 +1,121 @@
+/* ============================================================
+   Interactive GIS hero — 3D Nepal / Chure relief (light gov theme)
+   ============================================================ */
+
+.hero-gis {
+  position: relative;
+  height: calc(100vh - var(--navbar-total-height));
+  min-height: 560px;
+  overflow: hidden;
+  background:
+    radial-gradient(1100px 760px at 72% 34%, #eaf1fb 0%, #f4f8fc 55%),
+    #eef3f9;
+}
+
+.hero-gis-map { position: absolute; inset: 0; }
+.gis-canvas { position: absolute; inset: 0; }
+
+/* Left-side legibility gradient over the map */
+.hero-gis::after {
+  content: '';
+  position: absolute; inset: 0; z-index: 2; pointer-events: none;
+  background: linear-gradient(90deg, rgba(244,248,252,0.96) 0%, rgba(244,248,252,0.6) 34%, rgba(244,248,252,0) 58%);
+}
+
+.hero-gis-overlay {
+  position: absolute; inset: 0; z-index: 3; pointer-events: none;
+  display: flex; align-items: center;
+  padding: 0 clamp(24px, 6vw, 88px);
+}
+.hero-gis-content { max-width: 560px; pointer-events: auto; }
+
+.hero-gis-eyebrow {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-size: 12px; letter-spacing: 0.18em; text-transform: uppercase;
+  color: #1a4f9e; font-weight: 700;
+  border: 1px solid #c7d8f0; border-radius: 999px;
+  padding: 6px 14px; background: #eaf1fc;
+}
+.hero-gis-title {
+  font-family: var(--font-oxanium), sans-serif;
+  font-size: clamp(40px, 6.2vw, 76px); font-weight: 800; line-height: 1.02;
+  margin: 20px 0 0; color: #10233f;
+}
+.hero-gis-title span {
+  background: linear-gradient(120deg, #1a4f9e, #2f6fd0 60%, #c8102e);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.hero-gis-tagline {
+  margin-top: 18px; color: #45566f; font-size: 15.5px; line-height: 1.6; max-width: 480px;
+}
+.hero-gis-cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+.hero-gis-btn {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 12px 22px; border-radius: 11px; font-size: 14px; font-weight: 700;
+  text-decoration: none; cursor: pointer; border: 1px solid transparent; transition: all .16s ease;
+}
+.hero-gis-btn.primary { background: linear-gradient(120deg, #1a4f9e, #2f6fd0); color: #fff; box-shadow: 0 8px 22px rgba(26,79,158,0.28); }
+.hero-gis-btn.primary:hover { filter: brightness(1.06); transform: translateY(-1px); }
+.hero-gis-btn.ghost { background: #fff; border-color: #d4deec; color: #17376b; }
+.hero-gis-btn.ghost:hover { border-color: #1a4f9e; color: #1a4f9e; }
+
+.hero-gis-hint { margin-top: 26px; font-size: 12.5px; color: #6b7a92; display: inline-flex; align-items: center; gap: 8px; }
+.hero-gis-hint b { color: #1a4f9e; font-weight: 700; }
+
+/* Legend */
+.hero-gis-legend {
+  position: absolute; z-index: 4; right: clamp(16px, 3vw, 40px); bottom: 28px;
+  background: rgba(255,255,255,0.92); backdrop-filter: blur(8px);
+  border: 1px solid #dbe4f0; border-radius: 12px; padding: 14px 16px;
+  pointer-events: auto; max-width: 220px; box-shadow: var(--shadow-md);
+}
+.hero-gis-legend h4 { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: #5b6b85; margin-bottom: 10px; font-weight: 700; }
+.legend-row { display: flex; align-items: center; gap: 9px; font-size: 12px; color: #33455f; margin: 6px 0; }
+.legend-dot { width: 12px; height: 12px; border-radius: 3px; flex-shrink: 0; border: 1px solid rgba(0,0,0,0.1); }
+.legend-line { width: 14px; height: 0; border-top: 2px solid; flex-shrink: 0; }
+
+@media (max-width: 820px) {
+  .hero-gis::after { background: linear-gradient(180deg, rgba(244,248,252,0.95) 0%, rgba(244,248,252,0.3) 45%, rgba(244,248,252,0.9) 100%); }
+  .hero-gis-legend { display: none; }
+}
+
+/* Fault-line toggle */
+.gis-fault-toggle {
+  position: absolute; z-index: 10; top: 18px; right: clamp(16px, 3vw, 40px);
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 8px 14px; border-radius: 999px; cursor: pointer;
+  background: rgba(255,255,255,0.94); border: 1px solid #dbe4f0; color: #45566f;
+  font-size: 12.5px; font-weight: 700; box-shadow: var(--shadow-sm); pointer-events: auto;
+}
+.gis-fault-toggle:hover { border-color: #dc143c; color: #dc143c; }
+.gis-fault-toggle.on { background: #dc143c; border-color: #dc143c; color: #fff; }
+
+/* Live altitude + fault distance readout */
+.gis-readout {
+  position: absolute; z-index: 10; top: 62px; right: clamp(16px, 3vw, 40px);
+  background: rgba(255,255,255,0.96); backdrop-filter: blur(8px);
+  border: 1px solid #dbe4f0; border-radius: 12px; padding: 12px 14px;
+  box-shadow: var(--shadow-md); min-width: 210px; pointer-events: none;
+}
+.gis-readout-row { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: #45566f; margin: 3px 0; }
+.gis-readout-row span { flex: 1; }
+.gis-readout-row b { color: #10233f; font-size: 13.5px; font-weight: 800; }
+.gis-readout-row svg { color: #1a4f9e; }
+.gis-readout-coord { margin-top: 6px; padding-top: 6px; border-top: 1px solid #eef2f7; font-size: 11px; color: #7d8aa0; font-family: var(--font-jetbrains-mono), monospace; }
+
+@media (max-width: 560px) { .gis-readout, .gis-fault-toggle { display: none; } }
+
+/* Loading */
+.gis-loading, .gis-boot {
+  position: absolute; inset: 0; z-index: 5;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+  background: radial-gradient(700px 500px at 50% 45%, #eef4fb, #f4f8fc);
+  color: #45566f;
+}
+.gis-loader-ring {
+  width: 54px; height: 54px; border-radius: 50%;
+  border: 3px solid #d7e3f4; border-top-color: #1a4f9e; border-right-color: #2f6fd0;
+  animation: gisspin 0.9s linear infinite;
+}
+.gis-loader-text { font-family: var(--font-oxanium), sans-serif; font-size: 14px; letter-spacing: 0.06em; color: #5b6b85; }
+@keyframes gisspin { to { transform: rotate(360deg); } }

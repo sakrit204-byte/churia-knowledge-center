@@ -3,16 +3,16 @@
 # Starts: FastAPI backend, PostgreSQL, Redis, ClamAV
 # ============================================================
 
-version: "3.9"
-
 services:
 
   # ── PostgreSQL Database ────────────────────────────────────
   db:
     image: postgres:15-alpine
     container_name: brcrn_db
-    ports:
-      - "5432:5432"
+    # No host port mapping — containers reach it via the internal network as
+    # "db:5432". Avoids conflicts with a local PostgreSQL / stale bindings.
+    expose:
+      - "5432"
     environment:
       - POSTGRES_USER=postgres
       - POSTGRES_PASSWORD=password
@@ -39,17 +39,17 @@ services:
     environment:
       - REDIS_URL=redis://redis:6379/0
       - CELERY_BROKER_URL=redis://redis:6379/1
+      - CELERY_RESULT_BACKEND=redis://redis:6379/2
       - DATABASE_URL=postgresql+asyncpg://postgres:password@db:5432/brcrn_knowledge_center
       - CLAMAV_HOST=clamav
     volumes:
-      - ./app:/app/app   # Hot reload in dev; remove in production
+      - ./app:/app/app           # Hot reload in dev; remove in production
+      - storage_data:/app/storage  # Shared with worker so scraped files are servable
     command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
     depends_on:
       db:
         condition: service_healthy
       redis:
-        condition: service_healthy
-      clamav:
         condition: service_healthy
     restart: unless-stopped
 
@@ -64,11 +64,37 @@ services:
     environment:
       - REDIS_URL=redis://redis:6379/0
       - CELERY_BROKER_URL=redis://redis:6379/1
+      - CELERY_RESULT_BACKEND=redis://redis:6379/2
       - DATABASE_URL=postgresql+asyncpg://postgres:password@db:5432/brcrn_knowledge_center
-    command: celery -A app.worker.celery_app worker --loglevel=info --queues=ai,email
+    command: celery -A app.worker.celery_app worker --loglevel=info --queues=ai,email,imports,pdf,embeddings
+    volumes:
+      - ./app:/app/app             # Live code (restart to apply changes)
+      - storage_data:/app/storage  # Shared with api so scraped files are servable
     depends_on:
       db:
         condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # ── Celery Beat (schedules the 30s discovery check) ───────
+  beat:
+    build:
+      context: .
+      target: production
+    container_name: brcrn_beat
+    env_file:
+      - .env
+    environment:
+      - REDIS_URL=redis://redis:6379/0
+      - CELERY_BROKER_URL=redis://redis:6379/1
+      - CELERY_RESULT_BACKEND=redis://redis:6379/2
+      - DATABASE_URL=postgresql+asyncpg://postgres:password@db:5432/brcrn_knowledge_center
+    # Non-root user can't write into /app — keep the schedule DB in /tmp.
+    command: celery -A app.worker.celery_app beat --loglevel=info --schedule /tmp/celerybeat-schedule
+    volumes:
+      - ./app:/app/app             # Live code (restart to apply changes)
+    depends_on:
       redis:
         condition: service_healthy
     restart: unless-stopped
@@ -93,6 +119,9 @@ services:
   clamav:
     image: clamav/clamav:stable
     container_name: brcrn_clamav
+    # Off by default (CLAMAV_ENABLED=false) to free RAM for the local model.
+    # Start explicitly with: docker compose --profile antivirus up -d
+    profiles: ["antivirus"]
     ports:
       - "3310:3310"
     environment:
@@ -107,7 +136,30 @@ services:
       - clamav_db:/var/lib/clamav
     restart: unless-stopped
 
+  # ── Ollama (local model — classification, no external API) ─
+  ollama:
+    image: ollama/ollama:latest
+    container_name: brcrn_ollama
+    # Off by default — too heavy for a small host. Enable on a machine with
+    # spare RAM via: docker compose --profile ai up -d
+    profiles: ["ai"]
+    entrypoint: ["/bin/sh", "-c"]
+    # Serve, then pull the configured model once (cached in the volume after).
+    command: ["ollama serve & sleep 8 && (ollama pull ${LOCAL_MODEL:-qwen2.5:3b} || true) && wait"]
+    volumes:
+      - ollama_models:/root/.ollama
+    healthcheck:
+      # Healthy only once the model is present, so the worker waits for it.
+      test: ["CMD-SHELL", "ollama list | grep -q '${LOCAL_MODEL:-qwen2.5:3b}' || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 40
+      start_period: 30s
+    restart: unless-stopped
+
 volumes:
   redis_data:
   clamav_db:
   pg_data:
+  storage_data:
+  ollama_models:

@@ -10,6 +10,8 @@ when the volume grows.
 
 from __future__ import annotations
 
+import asyncio
+
 import structlog
 
 from app.core.config import settings
@@ -54,7 +56,8 @@ async def _send(to: str, subject: str, html: str) -> bool:
     if not settings.RESEND_API_KEY:
         log.warning("email_skipped_no_api_key", to=to, subject=subject)
         return False
-    try:
+
+    def _blocking_send() -> None:
         resend = _get_resend_client()
         resend.Emails.send({
             "from": f"{settings.EMAIL_FROM_NAME} <{settings.EMAIL_FROM}>",
@@ -62,6 +65,11 @@ async def _send(to: str, subject: str, html: str) -> bool:
             "subject": subject,
             "html": html,
         })
+
+    try:
+        # The resend client is synchronous — run it in a worker thread so a slow
+        # or failing send never blocks the event loop (or the caller's request).
+        await asyncio.to_thread(_blocking_send)
         log.info("email_sent", to=to, subject=subject)
         return True
     except Exception as exc:

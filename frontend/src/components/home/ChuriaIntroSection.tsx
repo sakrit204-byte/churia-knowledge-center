@@ -40,7 +40,7 @@ const LANDSCAPE_DATA = [
   {
     icon: TreePine,
     title: 'Ecological Corridor',
-    stat: '69% Forested',
+    stat: 'Forest Corridor',
     body:
       'The landscape acts as a biodiversity bridge between Nepal’s plains and middle hills, supporting forest ecosystems, wildlife movement, and fragile habitats.',
   },
@@ -56,33 +56,27 @@ const LANDSCAPE_DATA = [
 
 const PROGRAMME_TIMELINE = [
   {
-    year: '2016',
-    text:
-      'Green Climate Fund approves Nepal’s large-scale ecosystem resilience initiative.',
-  },
-
-  {
     year: '2019',
     text:
-      'BRCRN implementation begins across critical Churia watersheds.',
+      'Green Climate Fund approves BRCRN (FP110), Nepal’s large-scale ecosystem-resilience programme.',
   },
 
   {
-    year: '2021',
+    year: '2020',
     text:
-      'Integrated research and publication systems introduced for environmental coordination.',
+      'Field implementation begins across critical Churia watersheds.',
   },
 
   {
-    year: '2023',
+    year: '2022',
     text:
-      'Restoration programmes expanded across additional river corridors.',
+      'Watershed restoration and river-basin management scale across the river corridors.',
   },
 
   {
-    year: '2025',
+    year: '2026',
     text:
-      'Public environmental intelligence and monitoring portal launched.',
+      'Targeted completion of the seven-year climate-resilience programme.',
   },
 ]
 

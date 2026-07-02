@@ -26,7 +26,8 @@ from pydantic import (
 
 class UserRole(str, Enum):
     PUBLIC = "public"
-    PUBLISHER = "publisher"
+    VIEWER = "viewer"          # registered reader (read-only)
+    PUBLISHER = "publisher"    # researcher (institutional account)
     OPERATOR = "operator"
     REVIEWER = "reviewer"
     SUPERADMIN = "superadmin"
@@ -47,6 +48,7 @@ class ContentType(str, Enum):
     RESEARCH_PAPER = "research_paper"
     JOURNAL = "journal"
     BROCHURE = "brochure"
+    NOTICE = "notice"
 
 
 class ReviewDecision(str, Enum):
@@ -89,11 +91,46 @@ class LoginRequest(BaseModel):
         return v.lower().strip()
 
 
+# Free/personal email providers are NOT accepted as institutional for researchers.
+FREE_EMAIL_DOMAINS = {
+    "gmail.com", "googlemail.com", "yahoo.com", "ymail.com", "hotmail.com",
+    "outlook.com", "live.com", "msn.com", "icloud.com", "me.com", "aol.com",
+    "proton.me", "protonmail.com", "gmx.com", "mail.com", "zoho.com",
+    "yandex.com", "rediffmail.com",
+}
+
+
 class RegisterRequest(BaseModel):
     email: EmailStr
     password: str = Field(min_length=12, max_length=128)
     full_name: str = Field(min_length=2, max_length=128)
     organization: str | None = Field(default=None, max_length=256)
+    # "viewer" (reader, any email) or "researcher" (institutional email + ID).
+    account_type: str = Field(default="viewer")
+    institution_id: str | None = Field(default=None, max_length=128)
+
+    @field_validator("account_type")
+    @classmethod
+    def valid_account_type(cls, v: str) -> str:
+        v = v.strip().lower()
+        if v not in ("viewer", "researcher"):
+            raise ValueError("account_type must be 'viewer' or 'researcher'")
+        return v
+
+    @model_validator(mode="after")
+    def researcher_requirements(self) -> RegisterRequest:
+        if self.account_type == "researcher":
+            if not self.institution_id or len(self.institution_id.strip()) < 3:
+                raise ValueError("Researchers must provide an institutional ID.")
+            if not self.organization or len(self.organization.strip()) < 2:
+                raise ValueError("Researchers must provide their institution/organization.")
+            domain = self.email.split("@")[-1].lower()
+            if domain in FREE_EMAIL_DOMAINS:
+                raise ValueError(
+                    "Researchers must register with an institutional email "
+                    "(personal email providers are not accepted)."
+                )
+        return self
 
     @field_validator("password")
     @classmethod
@@ -133,7 +170,9 @@ class TokenResponse(BaseModel):
 
 
 class RefreshRequest(BaseModel):
-    refresh_token: str
+    # Optional: the refresh token is normally sent as an httpOnly cookie; the
+    # body field remains for backward compatibility / non-browser clients.
+    refresh_token: str | None = None
 
 
 # ── User Schemas ──────────────────────────────────────────────────────────────
@@ -248,6 +287,10 @@ class ContentItemPublic(BaseModel):
     ai_summary: str | None
     published_at: datetime | None
     metadata: dict[str, Any]
+    # Absolute (or relative) URLs to the server-rendered first-page thumbnail
+    # and the document file, served from the backend /storage mount.
+    thumbnail_url: str | None = None
+    file_url: str | None = None
     # Author info is fetched separately (JOIN) and injected
     authors: list[UserPublicProfile] = Field(default_factory=list)
 
@@ -277,6 +320,36 @@ class ContentListResponse(BaseModel):
 class ContentAdminListResponse(BaseModel):
     items: list[ContentItemAdmin]
     meta: PaginatedMeta
+
+
+# ── Import Source Schemas ─────────────────────────────────────────────────────
+
+class ImportSourceCreate(BaseModel):
+    """Superadmin-registered generic source: a URL plus optional headers."""
+    name: str = Field(min_length=1, max_length=255)
+    url: str = Field(min_length=8, max_length=2048)
+    # Optional request/auth headers — stored server-side, never returned.
+    headers: dict[str, str] = Field(default_factory=dict)
+
+    @field_validator("url")
+    @classmethod
+    def url_must_be_http(cls, v: str) -> str:
+        if not (v.startswith("http://") or v.startswith("https://")):
+            raise ValueError("url must start with http:// or https://")
+        return v
+
+
+class ImportSourceResponse(BaseModel):
+    """Public-safe view of an import source — headers are intentionally omitted."""
+    id: UUID
+    name: str
+    url: str
+    is_active: bool
+    created_at: datetime
+    last_run_at: datetime | None = None
+    last_status: str | None = None
+    last_error: str | None = None
+    last_result: dict[str, Any] | None = None
 
 
 # ── Bypass Schemas ────────────────────────────────────────────────────────────

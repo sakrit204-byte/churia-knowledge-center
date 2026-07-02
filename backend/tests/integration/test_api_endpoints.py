@@ -1,18 +1,18 @@
 """
 BRCRN Knowledge Center — Integration Tests
 Tests for API endpoints using the test client.
-External dependencies (Supabase, DB) are mocked.
+The PostgreSQL (asyncpg) layer is mocked — no real DB is required.
 """
 
 from __future__ import annotations
 
 import uuid
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, patch
 
 import pytest
 from httpx import AsyncClient
 
-from tests.conftest import make_content_item, make_jwt_token, make_user, MockSupabaseTable
+from tests.conftest import make_content_item, make_jwt_token, make_user
 
 
 # ── Health Check ──────────────────────────────────────────────────────────────
@@ -33,13 +33,9 @@ class TestHealthCheck:
 @pytest.mark.asyncio
 class TestAuthentication:
     async def test_login_invalid_credentials_returns_401(self, client: AsyncClient):
-        """Login with wrong credentials must return 401 — not 500."""
-        mock_supabase = AsyncMock()
-        mock_supabase.auth.sign_in_with_password.side_effect = Exception("Invalid credentials")
-
-        with patch("app.api.v1.endpoints.auth.get_supabase", return_value=mock_supabase), \
-             patch("app.api.v1.endpoints.auth.get_supabase_service", return_value=mock_supabase), \
-             patch("app.services.audit_service.get_supabase_service", return_value=mock_supabase):
+        """Login with an unknown user must return 401 — not 500."""
+        # fetchrow returns None → user not found → 401.
+        with patch("app.api.v1.endpoints.auth.fetchrow", AsyncMock(return_value=None)):
             response = await client.post("/api/v1/auth/login", json={
                 "email": "wrong@example.com",
                 "password": "wrongpassword",
@@ -76,12 +72,9 @@ class TestAuthentication:
 class TestPublicContent:
     async def test_list_content_returns_200(self, client: AsyncClient):
         mock_content = [make_content_item(status="published")]
-        mock_service = AsyncMock()
-        mock_service.table.return_value = MockSupabaseTable(
-            return_data=mock_content, return_count=1
-        )
-
-        with patch("app.api.v1.endpoints.content.get_supabase_service", return_value=mock_service):
+        # fetchval → total count, fetch → rows.
+        with patch("app.api.v1.endpoints.content.fetchval", AsyncMock(return_value=1)), \
+             patch("app.api.v1.endpoints.content.fetch", AsyncMock(return_value=mock_content)):
             response = await client.get("/api/v1/content")
 
         assert response.status_code == 200
@@ -91,10 +84,8 @@ class TestPublicContent:
         assert data["meta"]["total"] == 1
 
     async def test_filter_by_content_type(self, client: AsyncClient):
-        mock_service = AsyncMock()
-        mock_service.table.return_value = MockSupabaseTable(return_data=[], return_count=0)
-
-        with patch("app.api.v1.endpoints.content.get_supabase_service", return_value=mock_service):
+        with patch("app.api.v1.endpoints.content.fetchval", AsyncMock(return_value=0)), \
+             patch("app.api.v1.endpoints.content.fetch", AsyncMock(return_value=[])):
             response = await client.get("/api/v1/content?content_type=research_paper")
 
         assert response.status_code == 200
@@ -104,22 +95,14 @@ class TestPublicContent:
         assert response.status_code == 422
 
     async def test_get_nonexistent_content_returns_404(self, client: AsyncClient):
-        mock_service = AsyncMock()
-        mock_service.table.return_value = MockSupabaseTable(return_data=None)
-
-        with patch("app.api.v1.endpoints.content.get_supabase_service", return_value=mock_service):
+        with patch("app.api.v1.endpoints.content.fetchrow", AsyncMock(return_value=None)):
             response = await client.get(f"/api/v1/content/{uuid.uuid4()}")
 
         assert response.status_code == 404
 
     async def test_limit_capped_at_100(self, client: AsyncClient):
-        mock_service = AsyncMock()
-        mock_service.table.return_value = MockSupabaseTable(return_data=[], return_count=0)
-
-        with patch("app.api.v1.endpoints.content.get_supabase_service", return_value=mock_service):
-            response = await client.get("/api/v1/content?limit=9999")
-
-        # FastAPI clamps to max_length=100
+        response = await client.get("/api/v1/content?limit=9999")
+        # FastAPI clamps to le=100
         assert response.status_code == 422
 
 
@@ -127,24 +110,16 @@ class TestPublicContent:
 
 @pytest.mark.asyncio
 class TestBypassToggle:
-    def _make_auth_headers(self, role: str) -> dict:
-        user_id = str(uuid.uuid4())
-        token = make_jwt_token(user_id=user_id, role=role)
-        return {"Authorization": f"Bearer {token}", "_user_id": user_id}
-
     async def test_reviewer_cannot_bypass(self, client: AsyncClient):
         """
         CRITICAL: Reviewers must NOT be able to use the bypass toggle,
-        even though they have high privilege level.
+        even though they have a high privilege level.
         """
         reviewer = make_user(role="reviewer")
         token = make_jwt_token(user_id=reviewer["id"], role="reviewer")
 
-        mock_service = AsyncMock()
-        mock_service.table.return_value = MockSupabaseTable(return_data=[reviewer])
-
-        with patch("app.api.deps.get_supabase_service", return_value=mock_service), \
-             patch("app.api.v1.endpoints.content.get_supabase_service", return_value=mock_service):
+        # get_current_user loads the user via deps.fetchrow.
+        with patch("app.api.deps.fetchrow", AsyncMock(return_value=reviewer)):
             response = await client.post(
                 f"/api/v1/admin/content/{uuid.uuid4()}/bypass",
                 json={
@@ -156,22 +131,19 @@ class TestBypassToggle:
 
         # Reviewer must be denied — 403
         assert response.status_code == 403
-        assert "Reviewer" in response.json()["detail"] or "Operator" in response.json()["detail"]
+        assert "operator" in response.json()["detail"].lower()
 
     async def test_bypass_requires_confirm_word(self, client: AsyncClient):
-        """Server-side confirmation must be enforced — not just frontend."""
+        """Server-side confirmation must be enforced — not just the frontend."""
         operator = make_user(role="operator")
         token = make_jwt_token(user_id=operator["id"], role="operator")
 
-        mock_service = AsyncMock()
-        mock_service.table.return_value = MockSupabaseTable(return_data=[operator])
-
-        with patch("app.api.deps.get_supabase_service", return_value=mock_service):
+        with patch("app.api.deps.fetchrow", AsyncMock(return_value=operator)):
             response = await client.post(
                 f"/api/v1/admin/content/{uuid.uuid4()}/bypass",
                 json={
                     "reason": "Emergency publication needed for ministerial briefing tomorrow",
-                    "confirmation": "YES",  # wrong word
+                    "confirmation": "YES",  # wrong word — rejected by schema validator
                 },
                 headers={"Authorization": f"Bearer {token}"},
             )
@@ -182,7 +154,7 @@ class TestBypassToggle:
         operator = make_user(role="operator")
         token = make_jwt_token(user_id=operator["id"], role="operator")
 
-        with patch("app.api.deps.get_supabase_service", return_value=AsyncMock()):
+        with patch("app.api.deps.fetchrow", AsyncMock(return_value=operator)):
             response = await client.post(
                 f"/api/v1/admin/content/{uuid.uuid4()}/bypass",
                 json={
@@ -198,10 +170,7 @@ class TestBypassToggle:
         public_user = make_user(role="public")
         token = make_jwt_token(user_id=public_user["id"], role="public")
 
-        mock_service = AsyncMock()
-        mock_service.table.return_value = MockSupabaseTable(return_data=[public_user])
-
-        with patch("app.api.deps.get_supabase_service", return_value=mock_service):
+        with patch("app.api.deps.fetchrow", AsyncMock(return_value=public_user)):
             response = await client.post(
                 f"/api/v1/admin/content/{uuid.uuid4()}/bypass",
                 json={
@@ -218,16 +187,14 @@ class TestBypassToggle:
 
 @pytest.mark.asyncio
 class TestRoleEscalation:
-    async def test_publisher_cannot_access_admin_endpoint(self, client: AsyncClient):
+    async def test_publisher_cannot_access_operator_endpoint(self, client: AsyncClient):
+        """Publishers must not reach an operator-only endpoint (bypass window status)."""
         publisher = make_user(role="publisher")
         token = make_jwt_token(user_id=publisher["id"], role="publisher")
 
-        mock_service = AsyncMock()
-        mock_service.table.return_value = MockSupabaseTable(return_data=[publisher])
-
-        with patch("app.api.deps.get_supabase_service", return_value=mock_service):
+        with patch("app.api.deps.fetchrow", AsyncMock(return_value=publisher)):
             response = await client.get(
-                "/api/v1/admin/content",
+                "/api/v1/admin/content/bypass-status",
                 headers={"Authorization": f"Bearer {token}"},
             )
 
@@ -237,10 +204,7 @@ class TestRoleEscalation:
         publisher = make_user(role="publisher")
         token = make_jwt_token(user_id=publisher["id"], role="publisher")
 
-        mock_service = AsyncMock()
-        mock_service.table.return_value = MockSupabaseTable(return_data=[publisher])
-
-        with patch("app.api.deps.get_supabase_service", return_value=mock_service):
+        with patch("app.api.deps.fetchrow", AsyncMock(return_value=publisher)):
             response = await client.get(
                 "/api/v1/admin/audit-logs",
                 headers={"Authorization": f"Bearer {token}"},

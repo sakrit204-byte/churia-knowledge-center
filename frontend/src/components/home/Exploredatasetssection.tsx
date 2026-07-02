@@ -1,411 +1,128 @@
 'use client'
 
-// ExploreDatasetsSection.tsx
-// ─────────────────────────────────────────────────────────
-// Dynamic journals / papers / brochures explorer
-// Connected to backend API
-// ─────────────────────────────────────────────────────────
+// Compact 5-column "Research Library" — server-rendered PDF first-page
+// screenshots (light: no client-side pdfjs), stacked-pages effect + page count.
 
 import { useState, useEffect } from 'react'
-import dynamic from 'next/dynamic'
-import { motion, AnimatePresence } from 'framer-motion'
+import { motion } from 'framer-motion'
 import Link from 'next/link'
-
 import {
-  ArrowUpRight,
-  Download,
-  Map,
-  ImageOff,
-  Loader2,
-  FileText,
-  BookOpen,
-  ScrollText,
+  FileText, BookOpen, ScrollText, Bell, LayoutGrid,
+  ArrowUpRight, Loader2, ImageOff,
 } from 'lucide-react'
 
-import '../../styles/datasets.css'
+import { api } from '../../lib/api'
+import '../../styles/datasets2.css'
 
-// ─────────────────────────────────────────────────────────
-// Client-only thumbnail renderer
-// ─────────────────────────────────────────────────────────
+type Filter = 'all' | 'journals' | 'papers' | 'brochures' | 'notices'
 
-const ThumbnailPreview = dynamic(
-  () => import('./ThumbnailPreview'),
-  {
-    ssr: false,
-    loading: () => (
-      <div className="dataset-thumbnail">
-        <div className="dataset-thumb-placeholder">
-          <Loader2 size={28} className="dataset-thumb-spin" />
-        </div>
-      </div>
-    ),
-  }
-)
-
-// ─────────────────────────────────────────────────────────
-// TYPES
-// ─────────────────────────────────────────────────────────
-
-type DatasetFilter = 'journals' | 'papers' | 'brochures'
-
-export interface BackendDataset {
-  id: string
-  category: string
-  title: string
-  description: string
-  created_at: string
-  updated_at: string
-  is_free: boolean
-  file_url: string | null
-  document_type: DatasetFilter
-}
-
-// ─────────────────────────────────────────────────────────
-// FILTERS
-// ─────────────────────────────────────────────────────────
-
-const FILTERS: {
-  label: string
-  value: DatasetFilter
-  icon: React.ReactNode
-}[] = [
-  {
-    label: 'Journals',
-    value: 'journals',
-    icon: <BookOpen size={16} />,
-  },
-  {
-    label: 'Research Papers',
-    value: 'papers',
-    icon: <FileText size={16} />,
-  },
-  {
-    label: 'Brochures',
-    value: 'brochures',
-    icon: <ScrollText size={16} />,
-  },
+const FILTERS: { key: Filter; label: string; icon: React.ReactNode; type: string | null }[] = [
+  { key: 'all', label: 'All', icon: <LayoutGrid size={15} />, type: null },
+  { key: 'journals', label: 'Journals', icon: <BookOpen size={15} />, type: 'journal' },
+  { key: 'papers', label: 'Papers', icon: <FileText size={15} />, type: 'research_paper' },
+  { key: 'brochures', label: 'Brochures', icon: <ScrollText size={15} />, type: 'brochure' },
+  { key: 'notices', label: 'Notices', icon: <Bell size={15} />, type: 'notice' },
 ]
 
-// ─────────────────────────────────────────────────────────
-// HELPERS
-// ─────────────────────────────────────────────────────────
-
-function formatDate(raw: string): string {
-  if (!raw) return '—'
-
-  const d = new Date(raw)
-
-  if (isNaN(d.getTime())) return raw
-
-  return d.toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  })
+interface Item {
+  id: string
+  title: string
+  content_type: string
+  published_at?: string | null
+  thumbnail_url?: string | null
+  file_url?: string | null
+  metadata?: { page_count?: number }
 }
 
-// ─────────────────────────────────────────────────────────
-// COMPONENT
-// ─────────────────────────────────────────────────────────
-
 export function ExploreDatasetsSection() {
-  const [filter, setFilter] =
-    useState<DatasetFilter>('journals')
-
-  const [datasets, setDatasets] =
-    useState<BackendDataset[]>([])
-
-  const [loading, setLoading] =
-    useState(true)
-
-  const [error, setError] =
-    useState<string | null>(null)
-
-  // ───────────────────────────────────────────────────────
-  // FETCH FROM BACKEND
-  // ───────────────────────────────────────────────────────
+  const [filter, setFilter] = useState<Filter>('all')
+  const [items, setItems] = useState<Item[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
     let cancelled = false
-
     setLoading(true)
     setError(null)
-
-    fetch(`/api/datasets?type=${filter}`)
-      .then((res) => {
-        if (!res.ok)
-          throw new Error(`HTTP ${res.status}`)
-
-        return res.json()
+    const f = FILTERS.find((x) => x.key === filter)
+    api
+      .get('/content', {
+        params: {
+          ...(f?.type ? { content_type: f.type } : {}),
+          limit: 30,
+          sort_by: 'published_at',
+          sort_dir: 'desc',
+        },
       })
-      .then((json) => {
-        if (cancelled) return
-
-        const list: BackendDataset[] =
-          Array.isArray(json)
-            ? json
-            : json.data ?? []
-
-        setDatasets(list)
-      })
-      .catch((err) => {
-        if (!cancelled)
-          setError(err.message)
-      })
-      .finally(() => {
-        if (!cancelled)
-          setLoading(false)
-      })
-
-    return () => {
-      cancelled = true
-    }
+      .then((res) => { if (!cancelled) setItems(res.data?.items ?? []) })
+      .catch((e) => { if (!cancelled) setError(e?.message || 'failed') })
+      .finally(() => { if (!cancelled) setLoading(false) })
+    return () => { cancelled = true }
   }, [filter])
 
-  // ───────────────────────────────────────────────────────
-  // UI
-  // ───────────────────────────────────────────────────────
-
   return (
-    <section className="datasets-section">
-
-      {/* Background Grid */}
-      <div className="datasets-map-grid" />
-
-      <div className="datasets-container">
-
-        {/* ─────────────────────────────────────────────── */}
-        {/* HERO */}
-        {/* ─────────────────────────────────────────────── */}
-
-        <motion.div
-          initial={{ opacity: 0, y: 40 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.9 }}
-          className="datasets-hero"
-        >
-          <div className="datasets-section-tag">
-            SECTION 03
+    <section className="ds2">
+      <div className="ds2-container">
+        <div className="ds2-head">
+          <div>
+            <div className="ds2-tag">SECTION 02</div>
+            <h2 className="ds2-title">Research Library</h2>
           </div>
+          <Link href="/knowledge" className="ds2-all">Full archive <ArrowUpRight size={15} /></Link>
+        </div>
 
-          <div className="datasets-heading-grid">
-
-            <h2 className="datasets-heading">
-              Research
-              <br />
-              <span>Library</span>
-            </h2>
-
-            <div className="datasets-intro-panel">
-              Access peer-reviewed journals,
-              environmental research papers,
-              GIS documentation, policy reports,
-              conservation brochures, and
-              institutional publications related
-              to Nepal's Chure and Terai ecosystems.
-            </div>
-
-          </div>
-        </motion.div>
-
-        {/* ─────────────────────────────────────────────── */}
-        {/* FILTERS */}
-        {/* ─────────────────────────────────────────────── */}
-
-        <div className="datasets-filters">
+        <div className="ds2-filters">
           {FILTERS.map((f) => (
             <button
-              key={f.value}
-              onClick={() => setFilter(f.value)}
-              className={
-                filter === f.value
-                  ? 'ds-filter active'
-                  : 'ds-filter'
-              }
+              key={f.key}
+              className={`ds2-filter ${filter === f.key ? 'active' : ''}`}
+              onClick={() => setFilter(f.key)}
             >
-              {f.icon}
-              {f.label}
+              {f.icon}{f.label}
             </button>
           ))}
         </div>
 
-        {/* ─────────────────────────────────────────────── */}
-        {/* LOADING */}
-        {/* ─────────────────────────────────────────────── */}
-
-        {loading && (
-          <div className="datasets-state">
-            <Loader2
-              size={30}
-              className="dataset-thumb-spin"
-            />
-            <span>Loading publications...</span>
+        {loading ? (
+          <div className="ds2-state"><Loader2 className="ds2-spin" size={26} /> Loading…</div>
+        ) : error ? (
+          <div className="ds2-state"><ImageOff size={26} /> Failed to load.</div>
+        ) : items.length === 0 ? (
+          <div className="ds2-state"><ImageOff size={26} /> No documents in this view.</div>
+        ) : (
+          <div className="ds2-grid">
+            {items.map((it, i) => (
+              <motion.a
+                key={it.id}
+                href={it.file_url ?? undefined}
+                target="_blank"
+                rel="noopener noreferrer"
+                initial={{ opacity: 0, y: 16 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.4, delay: (i % 10) * 0.03 }}
+                className="ds2-card"
+              >
+                <div className="ds2-stack">
+                  <span className="ds2-page ds2-page-3" />
+                  <span className="ds2-page ds2-page-2" />
+                  <div className="ds2-thumb">
+                    {it.thumbnail_url ? (
+                      <img src={it.thumbnail_url} alt={it.title} loading="lazy" />
+                    ) : (
+                      <div className="ds2-thumb-ph"><FileText size={26} /></div>
+                    )}
+                  </div>
+                  {it.metadata?.page_count ? (
+                    <span className="ds2-pages">{it.metadata.page_count}p</span>
+                  ) : null}
+                </div>
+                <div className="ds2-type">{it.content_type?.replace('_', ' ')}</div>
+                <div className="ds2-name">{it.title}</div>
+              </motion.a>
+            ))}
           </div>
         )}
-
-        {/* ─────────────────────────────────────────────── */}
-        {/* ERROR */}
-        {/* ─────────────────────────────────────────────── */}
-
-        {!loading && error && (
-          <div className="datasets-state datasets-state--error">
-            <ImageOff size={30} />
-            <span>
-              Failed to load publications.
-            </span>
-          </div>
-        )}
-
-        {/* ─────────────────────────────────────────────── */}
-        {/* EMPTY */}
-        {/* ─────────────────────────────────────────────── */}
-
-        {!loading &&
-          !error &&
-          datasets.length === 0 && (
-            <div className="datasets-state">
-              <ImageOff size={30} />
-              <span>
-                No documents available.
-              </span>
-            </div>
-          )}
-
-        {/* ─────────────────────────────────────────────── */}
-        {/* CARDS */}
-        {/* ─────────────────────────────────────────────── */}
-
-        {!loading &&
-          !error &&
-          datasets.length > 0 && (
-
-            <AnimatePresence mode="popLayout">
-
-              <div className="datasets-grid">
-
-                {datasets.map((ds, i) => (
-
-                  <motion.article
-                    key={ds.id}
-                    initial={{
-                      opacity: 0,
-                      y: 32,
-                    }}
-                    whileInView={{
-                      opacity: 1,
-                      y: 0,
-                    }}
-                    viewport={{ once: true }}
-                    transition={{
-                      duration: 0.6,
-                      delay: i * 0.08,
-                    }}
-                    className="dataset-card"
-                  >
-
-                    {/* Thumbnail */}
-                    <ThumbnailPreview
-                      src={ds.file_url}
-                      alt={ds.title}
-                      free={ds.is_free}
-                    />
-
-                    {/* Content */}
-                    <div className="dataset-body">
-
-                      <div className="dataset-category">
-                        {ds.category}
-                      </div>
-
-                      <h3 className="dataset-title">
-                        {ds.title}
-                      </h3>
-
-                      <p className="dataset-description">
-                        {ds.description}
-                      </p>
-
-                      <div className="dataset-meta">
-
-                        <div className="dataset-meta-item">
-                          <span className="dataset-meta-label">
-                            Published
-                          </span>
-
-                          <span className="dataset-meta-value">
-                            {formatDate(ds.created_at)}
-                          </span>
-                        </div>
-
-                        <div className="dataset-meta-item">
-                          <span className="dataset-meta-label">
-                            Updated
-                          </span>
-
-                          <span className="dataset-meta-value">
-                            {formatDate(ds.updated_at)}
-                          </span>
-                        </div>
-
-                      </div>
-
-                    </div>
-
-                    {/* Actions */}
-                    <div className="dataset-actions">
-
-                      <a
-                        href={`/datasets/${ds.id}/download`}
-                        className="ds-btn-primary"
-                      >
-                        <Download size={15} />
-                        Download
-                      </a>
-
-                      <Link
-                        href={`/datasets/${ds.id}`}
-                        className="ds-btn-secondary"
-                      >
-                        <ArrowUpRight size={15} />
-                        Open
-                      </Link>
-
-                    </div>
-
-                  </motion.article>
-
-                ))}
-
-              </div>
-
-            </AnimatePresence>
-
-          )}
-
-        {/* ─────────────────────────────────────────────── */}
-        {/* FOOTER */}
-        {/* ─────────────────────────────────────────────── */}
-
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{
-            opacity: 1,
-            y: 0,
-          }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.7 }}
-          className="datasets-footer"
-        >
-          <Link
-            href="/knowledge"
-            className="datasets-see-all"
-          >
-            Explore Full Research Archive
-            <ArrowUpRight size={16} />
-          </Link>
-        </motion.div>
-
       </div>
     </section>
   )

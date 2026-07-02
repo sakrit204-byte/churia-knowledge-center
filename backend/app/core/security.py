@@ -117,25 +117,6 @@ def extract_role(payload: dict[str, Any]) -> str:
     return role
 
 
-# ── Supabase JWT Validation ───────────────────────────────────────────────────
-def validate_supabase_token(token: str) -> dict[str, Any]:
-    """
-    Validate a token issued by Supabase Auth (uses SUPABASE_JWT_SECRET).
-    Used to verify tokens coming directly from the Supabase client SDK.
-    """
-    try:
-        payload = jwt.decode(
-            token,
-            settings.SUPABASE_JWT_SECRET,
-            algorithms=[ALGORITHM],
-            options={"verify_aud": False},   # Supabase tokens may have custom audience
-        )
-        return payload
-    except JWTError as exc:
-        log.warning("supabase_jwt_validation_failed", error=str(exc))
-        raise
-
-
 # ── CSRF / State Tokens ───────────────────────────────────────────────────────
 def generate_csrf_token() -> str:
     """Generate a cryptographically secure CSRF token."""

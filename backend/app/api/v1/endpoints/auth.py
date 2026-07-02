@@ -10,7 +10,7 @@ from typing import Annotated
 from uuid import UUID
 
 import structlog
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 
 from app.api.deps import (
     get_current_user,
@@ -70,20 +70,28 @@ async def register(
             detail="Registration failed. This email may already be in use.",
         )
 
-    # 2. Hash password and insert user profile
+    # 2. Hash password and insert user profile.
+    #    Self-registration only ever creates a reader (viewer) or a researcher
+    #    (publisher). Reviewer/operator/superadmin are assigned by an admin or
+    #    created directly in the database — never via this endpoint.
     pwd_hash = hash_password(body.password)
+    new_role = (
+        UserRole.PUBLISHER.value if body.account_type == "researcher"
+        else UserRole.VIEWER.value
+    )
     try:
         user_row = await fetchrow(
             """
-            INSERT INTO users (email, password_hash, full_name, organization, role, is_active, email_verified)
-            VALUES ($1, $2, $3, $4, $5, TRUE, FALSE)
+            INSERT INTO users (email, password_hash, full_name, organization, institution_id, role, is_active, email_verified)
+            VALUES ($1, $2, $3, $4, $5, $6, TRUE, FALSE)
             RETURNING id
             """,
             body.email,
             pwd_hash,
             body.full_name,
             body.organization,
-            UserRole.PUBLISHER.value,
+            body.institution_id,
+            new_role,
         )
     except Exception as exc:
         log.error("registration_db_failed", email=body.email, error=str(exc))
@@ -100,7 +108,7 @@ async def register(
         action="USER_REGISTERED",
         target_table="users",
         target_id=user_id,
-        new_value={"email": body.email, "role": "publisher"},
+        new_value={"email": body.email, "role": new_role},
         ip_address=ip,
     )
 
@@ -118,6 +126,28 @@ async def register(
 
 # ── Login ─────────────────────────────────────────────────────────────────────
 
+_REFRESH_COOKIE = "refresh_token"
+_REFRESH_COOKIE_PATH = f"{settings.API_V1_PREFIX}/auth"
+
+
+def _set_refresh_cookie(response: Response, token: str) -> None:
+    """Store the refresh token in an httpOnly cookie so JS/XSS cannot read it.
+    Scoped to the auth path + SameSite=Lax to limit CSRF exposure."""
+    response.set_cookie(
+        key=_REFRESH_COOKIE,
+        value=token,
+        max_age=settings.REFRESH_TOKEN_EXPIRE_DAYS * 86400,
+        httponly=True,
+        secure=settings.COOKIE_SECURE,
+        samesite="lax",
+        path=_REFRESH_COOKIE_PATH,
+    )
+
+
+def _clear_refresh_cookie(response: Response) -> None:
+    response.delete_cookie(_REFRESH_COOKIE, path=_REFRESH_COOKIE_PATH)
+
+
 @router.post(
     "/login",
     response_model=TokenResponse,
@@ -126,6 +156,7 @@ async def register(
 async def login(
     body: LoginRequest,
     request: Request,
+    response: Response,
 ):
     ip = get_client_ip(request)
 
@@ -195,6 +226,10 @@ async def login(
 
     log.info("user_logged_in", user_id=str(user_id), role=role, ip=ip)
 
+    # Refresh token → httpOnly cookie (not readable by JS). The access token is
+    # returned in the body for the SPA to hold in memory and send as a Bearer.
+    _set_refresh_cookie(response, refresh_token)
+
     return TokenResponse(
         access_token=access_token,
         token_type="bearer",
@@ -211,11 +246,19 @@ async def login(
     response_model=TokenResponse,
     summary="Exchange refresh token for a new access token",
 )
-async def refresh_token(body: RefreshRequest, request: Request):
+async def refresh_token(request: Request, response: Response, body: RefreshRequest | None = None):
     ip = get_client_ip(request)
 
+    # Prefer the httpOnly cookie; fall back to the body for non-browser clients.
+    token = request.cookies.get(_REFRESH_COOKIE) or (body.refresh_token if body else None)
+    if not token:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="No refresh token provided",
+        )
+
     try:
-        payload = decode_token(body.refresh_token, expected_type="refresh")
+        payload = decode_token(token, expected_type="refresh")
     except Exception as exc:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -243,6 +286,9 @@ async def refresh_token(body: RefreshRequest, request: Request):
     new_access = create_access_token(subject=user["id"], role=user["role"])
     new_refresh = create_refresh_token(subject=user["id"])
 
+    # Rotate the refresh cookie on every use.
+    _set_refresh_cookie(response, new_refresh)
+
     return TokenResponse(
         access_token=new_access,
         token_type="bearer",
@@ -250,6 +296,19 @@ async def refresh_token(body: RefreshRequest, request: Request):
         user_id=user["id"],
         role=UserRole(user["role"]),
     )
+
+
+# ── Logout ────────────────────────────────────────────────────────────────────
+
+@router.post(
+    "/logout",
+    summary="Clear the refresh-token cookie",
+)
+async def logout(response: Response):
+    """Clear the httpOnly refresh cookie. The short-lived access token is held
+    only in the client's memory, so dropping it there completes sign-out."""
+    _clear_refresh_cookie(response)
+    return {"success": True}
 
 
 # ── Current User ──────────────────────────────────────────────────────────────

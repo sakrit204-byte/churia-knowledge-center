@@ -247,13 +247,11 @@ The digital gateway includes interfaces and APIs to monitor and record forest st
 
 ## Troubleshooting & FAQ
 
-### 1. Application throws `ValidationError` for Supabase credentials on start
-Since Supabase has been replaced by local PostgreSQL database storage, you can fill in dummy values in `.env` for the legacy `SUPABASE_` configurations, or check that they are defined as:
+### 1. Application throws `ValidationError` on start
+Supabase has been fully removed; the app no longer reads any `SUPABASE_` variables. The only required secrets are `SECRET_KEY` (min 32 chars — `openssl rand -hex 64`) and `DATABASE_URL` pointing at your local PostgreSQL server, for example:
 ```env
-SUPABASE_URL="http://localhost"
-SUPABASE_ANON_KEY="placeholder"
-SUPABASE_SERVICE_ROLE_KEY="placeholder"
-SUPABASE_JWT_SECRET="placeholder_secret"
+SECRET_KEY="<openssl rand -hex 64 output>"
+DATABASE_URL="postgresql+asyncpg://postgres:password@localhost:5432/brcrn_knowledge_center"
 ```
 
 ### 2. PDF Thumbnail rendering fails on Windows

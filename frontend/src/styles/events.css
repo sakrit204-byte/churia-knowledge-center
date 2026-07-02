@@ -1,0 +1,113 @@
+/* ============================================================
+   Events & Media gallery — light government theme
+   ============================================================ */
+
+.ev-page {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 40px clamp(16px, 4vw, 40px) 80px;
+  color: #10233f;
+}
+
+.ev-head { text-align: center; margin-bottom: 34px; }
+.ev-eyebrow {
+  display: inline-block; font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase;
+  color: #1a4f9e; font-weight: 700; background: #eaf1fc; border: 1px solid #c7d8f0;
+  padding: 5px 14px; border-radius: 999px; margin-bottom: 14px;
+}
+.ev-head h1 { font-family: var(--font-oxanium), sans-serif; font-size: clamp(28px, 4vw, 44px); font-weight: 800; margin: 0; }
+.ev-head p { color: #45566f; max-width: 620px; margin: 12px auto 0; line-height: 1.6; }
+
+.ev-state { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 80px 0; color: #5b6b85; }
+.ev-spin { animation: evspin 0.9s linear infinite; }
+@keyframes evspin { to { transform: rotate(360deg); } }
+
+/* Grid */
+.ev-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 18px; }
+.ev-card {
+  text-align: left; padding: 0; border: 1px solid #e2e8f2; border-radius: 14px; overflow: hidden;
+  background: #fff; cursor: pointer; transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease;
+  box-shadow: 0 1px 2px rgba(16,35,63,0.04);
+}
+.ev-card:hover { transform: translateY(-3px); box-shadow: 0 12px 28px rgba(16,35,63,0.12); border-color: #c7d8f0; }
+.ev-card-cover { position: relative; aspect-ratio: 4/3; background: #eef3f9; }
+.ev-card-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ev-card-ph { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; color: #9fb0c8; }
+.ev-card-badge {
+  position: absolute; top: 10px; right: 10px; display: inline-flex; align-items: center; gap: 5px;
+  background: rgba(16,35,63,0.82); color: #fff; font-size: 12px; font-weight: 700;
+  padding: 4px 9px; border-radius: 999px; backdrop-filter: blur(4px);
+}
+.ev-card-body { padding: 12px 14px 14px; }
+.ev-card-title { font-weight: 700; font-size: 14.5px; color: #17376b; line-height: 1.35; }
+.ev-card-date { display: flex; align-items: center; gap: 5px; font-size: 12px; color: #7d8aa0; margin-top: 6px; }
+
+/* Modal */
+.ev-modal-backdrop {
+  position: fixed; inset: 0; z-index: 200; background: rgba(8,20,45,0.72);
+  backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; padding: 24px;
+}
+.ev-modal {
+  position: relative; width: min(1100px, 96vw); height: min(680px, 90vh);
+  display: grid; grid-template-columns: 1.7fr 1fr; background: #0f1f38; border-radius: 16px; overflow: hidden;
+  box-shadow: 0 30px 80px rgba(0,0,0,0.5);
+}
+.ev-close {
+  position: absolute; top: 12px; right: 12px; z-index: 5; width: 36px; height: 36px; border-radius: 50%;
+  background: rgba(255,255,255,0.14); color: #fff; border: none; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; transition: background .15s ease;
+}
+.ev-close:hover { background: rgba(255,255,255,0.28); }
+
+/* LEFT — media viewer */
+.ev-viewer { position: relative; background: #05101f; display: flex; align-items: center; justify-content: center; min-width: 0; }
+.ev-media { max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; display: block; }
+.ev-nav {
+  position: absolute; top: 50%; transform: translateY(-50%); width: 42px; height: 42px; border-radius: 50%;
+  background: rgba(255,255,255,0.16); color: #fff; border: none; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; transition: background .15s ease;
+}
+.ev-nav:hover { background: rgba(255,255,255,0.32); }
+.ev-prev { left: 14px; } .ev-next { right: 14px; }
+.ev-bubbles {
+  position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%);
+  display: flex; gap: 8px; max-width: 90%; overflow-x: auto; padding: 6px;
+  background: rgba(5,16,31,0.5); border-radius: 12px; scroll-behavior: smooth;
+}
+.ev-bubbles::-webkit-scrollbar { height: 6px; }
+.ev-bubbles::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.3); border-radius: 3px; }
+.ev-bubble {
+  flex: 0 0 auto; width: 48px; height: 48px; border-radius: 8px; overflow: hidden; cursor: pointer;
+  border: 2px solid transparent; background: #14243d; padding: 0; transition: border-color .15s ease, transform .15s ease;
+}
+.ev-bubble img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ev-bubble-vid { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; color: #9fb8e0; }
+.ev-bubble.active { border-color: #4f8cff; transform: translateY(-2px); }
+
+/* RIGHT — info */
+.ev-info { display: flex; flex-direction: column; background: #12233f; color: #dbe6f7; min-width: 0; }
+.ev-info-scroll { flex: 1; overflow-y: auto; padding: 28px 24px 16px; }
+.ev-kind {
+  display: inline-block; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; font-weight: 700;
+  color: #8fb6ff; background: rgba(79,140,255,0.14); padding: 4px 10px; border-radius: 999px;
+}
+.ev-info h2 { font-size: 22px; font-weight: 800; margin: 14px 0 0; color: #fff; line-height: 1.25; }
+.ev-info-date { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: #93a4c2; margin-top: 8px; }
+.ev-desc { margin-top: 16px; line-height: 1.65; font-size: 14px; color: #c6d4ea; }
+.ev-caption { margin-top: 12px; font-size: 13px; color: #9fb2d2; font-style: italic; }
+.ev-counter { margin-top: 16px; font-size: 12px; color: #7d90b3; font-family: var(--font-jetbrains-mono), monospace; }
+
+.ev-downloads { padding: 16px 24px 22px; border-top: 1px solid rgba(255,255,255,0.08); display: flex; flex-direction: column; gap: 10px; }
+.ev-dl {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 11px 16px; border-radius: 10px; font-size: 13.5px; font-weight: 700; text-decoration: none;
+  background: rgba(255,255,255,0.1); color: #e7eefb; border: 1px solid rgba(255,255,255,0.14); transition: all .15s ease;
+}
+.ev-dl:hover { background: rgba(255,255,255,0.18); }
+.ev-dl.primary { background: linear-gradient(120deg, #1a4f9e, #2f6fd0); border-color: transparent; color: #fff; }
+.ev-dl.primary:hover { filter: brightness(1.08); }
+
+@media (max-width: 760px) {
+  .ev-modal { grid-template-columns: 1fr; grid-template-rows: 1fr auto; height: min(88vh, 720px); }
+  .ev-info { max-height: 42%; }
+}

@@ -61,7 +61,7 @@ def create_env_file() -> None:
 
     env_file.write_text(content)
     ok(f".env created with auto-generated SECRET_KEY ({len(secret_key)} chars)")
-    warn("Fill in SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY in .env")
+    warn("Set DATABASE_URL in .env to your local PostgreSQL server")
 
 
 def install_dependencies() -> None:
@@ -115,8 +115,9 @@ def main() -> None:
     print("\n" + "=" * 60)
     ok("Bootstrap complete!")
     print("\nNext steps:")
-    print("  1. Edit .env with your Supabase credentials")
-    print("  2. Run the database SQL: Supabase Dashboard → SQL Editor")
+    print("  1. Edit .env and set DATABASE_URL to your local PostgreSQL server")
+    print("  2. Create the database:  createdb brcrn_knowledge_center")
+    print("     (schema in app/db/schema.sql is applied automatically on startup)")
     print("  3. Start the API:  uvicorn app.main:app --reload")
     print("  4. API docs at:    http://localhost:8000/docs")
     print("=" * 60 + "\n")

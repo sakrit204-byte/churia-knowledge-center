@@ -1,8 +1,9 @@
 from urllib.parse import urljoin
 import re
 
-import requests
 from bs4 import BeautifulSoup
+
+from app.services.imports.page_fetcher import get_html
 
 
 BASE_URL = 'https://brcrn.gov.np'
@@ -25,24 +26,6 @@ CATEGORY_URLS = [
 
     'https://brcrn.gov.np/category/useful-information/',
 ]
-
-HEADERS = {
-
-    'User-Agent':
-    (
-        'Mozilla/5.0 '
-        '(Windows NT 10.0; Win64; x64) '
-        'AppleWebKit/537.36 '
-        '(KHTML, like Gecko) '
-        'Chrome/124.0.0.0 Safari/537.36'
-    ),
-
-    'Accept':
-    'text/html,application/xhtml+xml',
-
-    'Accept-Language':
-    'en-US,en;q=0.9',
-}
 
 PDF_REGEX = re.compile(
     r'https?:\/\/[^\s"\']+\.pdf',
@@ -81,14 +64,10 @@ def parse_publications(_soup=None):
 
             try:
 
-                response = requests.get(
-                    paged_url,
-                    headers=HEADERS,
-                    timeout=30,
-                )
+                html = get_html(paged_url)
 
                 soup = BeautifulSoup(
-                    response.text,
+                    html,
                     'html.parser',
                 )
 
@@ -174,13 +153,7 @@ def process_content_page(
 
         print(f'\nVisiting: {full_url}')
 
-        response = requests.get(
-            full_url,
-            headers=HEADERS,
-            timeout=30,
-        )
-
-        html = response.text
+        html = get_html(full_url)
 
         soup = BeautifulSoup(
             html,

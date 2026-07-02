@@ -43,6 +43,20 @@ from app.api.v1.endpoints.gateway import (
     router as gateway_router,
 )
 
+from app.api.v1.endpoints.events import (
+    public_router as events_public_router,
+    admin_router as events_admin_router,
+)
+
+from app.api.v1.endpoints.apikeys import (
+    admin_router as apikeys_admin_router,
+    data_router as apikeys_data_router,
+)
+
+from app.api.v1.endpoints.scraping import (
+    router as scraping_router,
+)
+
 api_router = APIRouter()
 
 # ─────────────────────────────────────────────
@@ -69,6 +83,26 @@ api_router.include_router(
 
 api_router.include_router(
     gateway_router
+)
+
+api_router.include_router(
+    events_public_router
+)
+
+api_router.include_router(
+    events_admin_router
+)
+
+api_router.include_router(
+    apikeys_data_router
+)
+
+api_router.include_router(
+    apikeys_admin_router
+)
+
+api_router.include_router(
+    scraping_router
 )
 
 # ─────────────────────────────────────────────

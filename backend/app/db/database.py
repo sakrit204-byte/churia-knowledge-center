@@ -7,6 +7,7 @@ Initializes the database schema on startup if it doesn't exist.
 from __future__ import annotations
 
 import asyncio
+from contextlib import asynccontextmanager
 from pathlib import Path
 import asyncpg
 import structlog
@@ -115,6 +116,20 @@ async def fetchval(query: str, *args):
     pool = get_db_pool()
     async with pool.acquire() as conn:
         return await conn.fetchval(query, *args)
+
+
+@asynccontextmanager
+async def transaction():
+    """
+    Acquire a pooled connection inside a single transaction, for multi-statement
+    atomic operations (e.g. advisory-locked count-then-update). All statements
+    run on the yielded connection; the block commits on success, rolls back on
+    exception. Use ``conn.execute/fetch/fetchrow/fetchval`` inside.
+    """
+    pool = get_db_pool()
+    async with pool.acquire() as conn:
+        async with conn.transaction():
+            yield conn
 
 
 # ── Health Check ─────────────────────────────────────────────────────────────

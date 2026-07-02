@@ -41,7 +41,7 @@ const GUIDE_PATHS = [
     description:
       'Universities, institutions, and researchers can contribute reports, datasets, and peer-reviewed environmental documentation.',
 
-    link: '/auth/register',
+    link: '/login',
 
     cta: 'Become Contributor',
   },
@@ -52,9 +52,9 @@ const GUIDE_PATHS = [
     title: 'Editorial Validation',
 
     description:
-      'Every publication undergoes structured institutional review to maintain scientific credibility and government archival standards.',
+      'Every publication undergoes a structured three-reviewer panel to maintain scientific credibility and government archival standards.',
 
-    link: '/about',
+    link: '/knowledge',
 
     cta: 'Review Framework',
   },
@@ -65,7 +65,7 @@ const GUIDE_PATHS = [
     title: 'Access Knowledge Systems',
 
     description:
-      'Integrated search, semantic indexing, and open-access archival systems support environmental research and public knowledge discovery.',
+      'Integrated search, structured indexing, and open-access archival systems support environmental research and public knowledge discovery.',
 
     link: '/knowledge',
 

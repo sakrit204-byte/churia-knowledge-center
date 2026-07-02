@@ -16,13 +16,14 @@ All AI operations are:
 from __future__ import annotations
 
 import json
-from typing import Any
 from uuid import UUID
 
 import structlog
 
+from pathlib import Path
+
 from app.core.config import settings
-from app.db.database import get_supabase_service
+from app.db.database import execute, fetchrow
 from app.services.file_service import extract_pdf_text
 
 log = structlog.get_logger(__name__)
@@ -188,12 +189,11 @@ async def suggest_tags(title: str, abstract: str | None) -> list[str]:
 
 async def trigger_ai_processing(content_id: str | UUID) -> None:
     """
-    Run the full AI pipeline for a content item:
-      1. Extract PDF text
-      2. Generate summary
-      3. Generate embedding
-      4. Suggest tags (stored separately — operator must confirm)
-    
+    Run the AI pipeline for a content item:
+      1. Extract PDF text from local disk storage
+      2. Generate a plain-language summary
+      3. Persist the summary to content_items.ai_summary
+
     Called after a file is uploaded or content is published.
     Designed to be run as a Celery background task.
     """
@@ -201,67 +201,51 @@ async def trigger_ai_processing(content_id: str | UUID) -> None:
         log.info("ai_processing_skipped", reason="AI_ENABLED=false", content_id=str(content_id))
         return
 
-    service = get_supabase_service()
-
-    # 1. Fetch content record
-    result = (
-        await service.table("content_items")
-        .select("id, title, abstract, file_path")
-        .eq("id", str(content_id))
-        .single()
-        .execute()
+    # 1. Fetch content record from PostgreSQL
+    content = await fetchrow(
+        "SELECT id, title, abstract, file_path FROM content_items WHERE id = $1",
+        UUID(str(content_id)),
     )
 
-    if not result.data:
+    if not content:
         log.warning("ai_processing_content_not_found", content_id=str(content_id))
         return
 
-    content = result.data
     title = content["title"]
-    abstract = content.get("abstract") or ""
-    file_path = content.get("file_path")
+    abstract = content["abstract"] or ""
+    file_path = content["file_path"]
 
-    # 2. Extract PDF text if available
+    # 2. Extract PDF text if available, reading directly from local disk storage.
+    #    Stored file_path looks like "/storage/documents/<uuid>.pdf"; map it to the
+    #    on-disk relative path by stripping the leading slash.
     pdf_text = ""
     if file_path and file_path.endswith(".pdf"):
         try:
-            signed = await service.storage.from_("documents").create_signed_url(
-                file_path, expires_in=300
-            )
-            if signed.get("signedURL"):
-                import httpx  # noqa: PLC0415
-                async with httpx.AsyncClient() as client:
-                    resp = await client.get(signed["signedURL"], timeout=30)
-                    if resp.status_code == 200:
-                        pdf_text = await extract_pdf_text(resp.content)
+            local_path = Path(file_path.lstrip("/"))
+            if local_path.exists():
+                pdf_text = await extract_pdf_text(local_path.read_bytes())
+            else:
+                log.warning(
+                    "ai_pdf_file_missing", path=str(local_path), content_id=str(content_id)
+                )
         except Exception as exc:
-            log.warning("ai_pdf_fetch_failed", error=str(exc), content_id=str(content_id))
+            log.warning("ai_pdf_read_failed", error=str(exc), content_id=str(content_id))
 
     # 3. Generate summary
     summary = await generate_summary(title, abstract, pdf_text)
 
-    # 4. Generate embedding
-    embed_text = f"{title}\n{abstract}\n{pdf_text[:3000]}"
-    embedding = await generate_embedding(embed_text)
-
-    # 5. Update content_items
-    update_data: dict[str, Any] = {}
+    # 4. Persist the summary back to content_items
     if summary:
-        update_data["ai_summary"] = summary
-    if embedding:
-        # pgvector accepts the list directly via Supabase client
-        update_data["embedding"] = embedding
-
-    if update_data:
         try:
-            await service.table("content_items").update(update_data).eq(
-                "id", str(content_id)
-            ).execute()
+            await execute(
+                "UPDATE content_items SET ai_summary = $1, updated_at = NOW() WHERE id = $2",
+                summary,
+                UUID(str(content_id)),
+            )
             log.info(
                 "ai_processing_complete",
                 content_id=str(content_id),
-                has_summary=bool(summary),
-                has_embedding=bool(embedding),
+                has_summary=True,
             )
         except Exception as exc:
             log.error("ai_update_failed", error=str(exc), content_id=str(content_id))
